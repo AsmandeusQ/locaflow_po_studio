@@ -323,6 +323,8 @@
       <button data-filter="fuzzy" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-md transition whitespace-nowrap">Нечіткий <span class="tab-count ml-1 opacity-70 font-mono">0</span></button>
       <button data-filter="warnings" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-md transition whitespace-nowrap">Попередження QA <span class="tab-count ml-1 opacity-70 font-mono">0</span></button>
       <button data-filter="glossary" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-md transition whitespace-nowrap">Збіги словника <span class="tab-count ml-1 opacity-70 font-mono">0</span></button>
+      <button data-filter="skipped" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-md transition whitespace-nowrap">Пропускати ⊘ <span class="tab-count ml-1 opacity-70 font-mono">0</span></button>
+      <button data-filter="verified" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-md transition whitespace-nowrap">Перевірені ШІ ✓ <span class="tab-count ml-1 opacity-70 font-mono">0</span></button>
     </div>
     <div class="hidden md:flex items-center gap-2 text-[11px] shrink-0">
       <span id="activeProviderBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 font-medium"></span>
@@ -341,7 +343,7 @@
       <!-- Entries List Table (Top) -->
       <div id="tablePane" class="flex-1 min-h-[120px] overflow-auto bg-white dark:bg-surface-dark flex flex-col">
         <!-- Bulk Actions Bar (visible when 1+ checkboxes or multi-select is active) -->
-        <div id="bulkActionBar" class="hidden shrink-0 px-3 py-2 bg-indigo-50 dark:bg-indigo-950/50 border-b border-indigo-200 dark:border-indigo-500/30 flex items-center justify-between gap-2 flex-wrap text-xs animate-fade-in">
+        <div id="bulkActionBar" class="hidden sticky top-0 z-20 shrink-0 px-3 py-2 bg-indigo-50/95 dark:bg-indigo-950/95 backdrop-blur border-b border-indigo-200 dark:border-indigo-500/30 flex items-center justify-between gap-2 flex-wrap text-xs animate-fade-in">
           <div class="flex items-center gap-2 font-semibold text-indigo-700 dark:text-indigo-300">
             <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-mono" id="bulkSelectedCount">0</span>
             <span>рядків виділено</span>
@@ -589,13 +591,13 @@
           <div class="flex items-center justify-between">
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Натисніть на комбінацію та введіть нову (Escape — скасувати запис).</p>
             <button id="btnResetHotkeys" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-surface-elevated hover:bg-slate-300 dark:hover:bg-slate-700 font-medium transition">Скинути до стандартних Poedit</button>
-          </div>
-          <div id="hotkeysEditorList" class="divide-y divide-slate-200 dark:divide-surface-border border border-slate-200 dark:border-surface-border rounded-xl overflow-hidden bg-slate-50 dark:bg-surface-dark"></div>
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-surface-border bg-slate-50 dark:bg-surface-dark/50 flex justify-between items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnResetPanesInSettings" class="px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-surface-elevated hover:bg-slate-300 text-xs font-medium transition">Скинути розмір панелей</button>
+          <button id="btnExportConfig" class="px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-surface-elevated hover:bg-slate-300 text-xs font-medium transition" title="Завантажити ключі, словник, промпт і хоткеї у JSON">Експорт налаштувань</button>
+          <input type="file" id="importConfigInput" accept=".json" class="hidden" />
+          <button id="btnImportConfig" class="px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-surface-elevated hover:bg-slate-300 text-xs font-medium transition" title="Відновити налаштування з JSON">Імпорт налаштувань</button>
         </div>
-      </div>
-
-      <div class="px-5 py-3 border-t border-slate-200 dark:border-surface-border bg-slate-50 dark:bg-surface-dark/50 flex justify-between items-center">
-        <button id="btnResetPanesInSettings" class="px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-surface-elevated hover:bg-slate-300 text-xs font-medium transition">Скинути розмір панелей</button>
         <button id="btnSaveSettings" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">Зберегти налаштування</button>
       </div>
     </div>
@@ -1046,22 +1048,11 @@ Workbench - Верстак`;
     function updateBulkActionBar() {
       const bar = document.getElementById('bulkActionBar');
       const cnt = document.getElementById('bulkSelectedCount');
+      const chkAll = document.getElementById('chkSelectAll');
       if (bar) bar.classList.toggle('hidden', selectedSet.size === 0);
       if (cnt) cnt.textContent = selectedSet.size;
-    }
-
-    function updateUnsavedUI() {
-      const dot = document.getElementById('unsavedDot');
-      const ind = document.getElementById('autoSaveIndicator');
-      if (dot) dot.classList.toggle('hidden', !hasUnsavedChanges);
-      if (ind) {
-        if (hasUnsavedChanges) {
-          ind.textContent = '● Є незбережені зміни';
-          ind.className = 'hidden md:inline text-amber-500 dark:text-amber-400 ml-2 font-medium';
-        } else {
-          ind.textContent = '● Збережено';
-          ind.className = 'hidden md:inline text-emerald-600 dark:text-emerald-400 ml-2';
-        }
+      if (chkAll) {
+        if (selectedSet.size === 0) chkAll.checked = false;
       }
     }
 
@@ -1734,7 +1725,8 @@ Workbench - Верстак`;
         if (state.filter === 'warnings' && qaLen === 0) continue;
         if (state.filter === 'glossary' && !hasG) continue;
         if (state.filter === 'recent' && (!modAt || !trans)) continue;
-
+        if (state.filter === 'skipped' && !e._skipBatch) continue;
+        if (state.filter === 'verified' && !e._aiVerified) continue;
         if (q) {
           const hay = e._searchHay || (e._searchHay = `${e.msgid} ${entryPlural(e)} ${e.msgstr.join(' ')} ${e.msgctxt || ''}`.toLowerCase());
           if (!hay.includes(q)) continue;
@@ -1832,7 +1824,7 @@ Workbench - Верстак`;
     }
 
     function updateStats() {
-      let translated = 0, fuzzy = 0, untranslated = 0, warnings = 0, gHits = 0, recentCount = 0;
+      let translated = 0, fuzzy = 0, untranslated = 0, warnings = 0, gHits = 0, recentCount = 0, skippedCount = 0, verifiedCount = 0;
       for (let i = 0; i < state.entries.length; i++) {
         const e = state.entries[i];
         const trans = isTranslated(e);
@@ -1842,6 +1834,8 @@ Workbench - Верстак`;
         if (getEntryQaIssues(e).length > 0) warnings++;
         if (e._hasGlossary) gHits++;
         if (e._modifiedAt && trans) recentCount++;
+        if (e._skipBatch) skippedCount++;
+        if (e._aiVerified) verifiedCount++;
       }
       const total = state.entries.length || 1;
       const pct = Math.round((translated / total) * 100);
@@ -1852,7 +1846,7 @@ Workbench - Верстак`;
       document.getElementById('statUntranslated').textContent = untranslated;
       document.getElementById('statWarnings').textContent = warnings;
 
-      const counts = { all: state.entries.length, recent: recentCount, untranslated, fuzzy, warnings, glossary: gHits };
+      const counts = { all: state.entries.length, recent: recentCount, untranslated, fuzzy, warnings, glossary: gHits, skipped: skippedCount, verified: verifiedCount };
       document.querySelectorAll('.filter-tab').forEach(btn => {
         const f = btn.dataset.filter;
         btn.querySelector('.tab-count').textContent = counts[f] ?? 0;
@@ -2106,6 +2100,11 @@ Workbench - Верстак`;
     function selectEntry(idx) {
       if (idx < 0 || idx >= state.entries.length) return;
       state.selectedIndex = idx; state.activePluralTab = 0;
+      const vis = getFilteredIndices();
+      const visPos = vis.indexOf(idx);
+      if (visPos >= visibleRenderLimit) {
+        visibleRenderLimit = visPos + 50;
+      }
       renderTable(); renderEditor();
       const row = document.querySelector(`#entriesTableBody tr[data-idx="${idx}"]`);
       if (row) row.scrollIntoView({ block: 'nearest' });
@@ -2128,7 +2127,61 @@ Workbench - Верстак`;
     }
 
     // =========================================================================
-    // 8. ACTIONS DISPATCHER (Menus & Hotkeys share this)
+    // 10. RESIZABLE SPLITTERS (Mouse & Touch drag)
+    // =========================================================================
+    function initSplitters() {
+      const spH = document.getElementById('splitterH');
+      const spV = document.getElementById('splitterV');
+      let dragging = null;
+
+      function startDrag(type, e) {
+        e.preventDefault();
+        dragging = type;
+        (type === 'H' ? spH : spV).classList.add('dragging');
+        document.body.classList.add('is-resizing');
+      }
+
+      function moveDrag(clientX, clientY) {
+        if (!dragging) return;
+        if (dragging === 'H') {
+          const mainRect = document.getElementById('mainPane').getBoundingClientRect();
+          const newH = Math.min(Math.max(mainRect.bottom - clientY, 150), mainRect.height - 120);
+          state.panes.editorHeight = Math.round(newH);
+          document.getElementById('editorPane').style.height = `${state.panes.editorHeight}px`;
+        } else if (dragging === 'V') {
+          const wsRect = document.getElementById('workspace').getBoundingClientRect();
+          const newW = Math.min(Math.max(wsRect.right - clientX, 240), Math.min(620, wsRect.width - 300));
+          state.panes.sidebarWidth = Math.round(newW);
+          document.getElementById('rightSidebar').style.width = `${state.panes.sidebarWidth}px`;
+        }
+      }
+
+      function endDrag() {
+        if (!dragging) return;
+        spH.classList.remove('dragging');
+        spV.classList.remove('dragging');
+        document.body.classList.remove('is-resizing');
+        dragging = null;
+        saveState();
+      }
+
+      spH.addEventListener('mousedown', (e) => startDrag('H', e));
+      spV.addEventListener('mousedown', (e) => startDrag('V', e));
+      window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+      window.addEventListener('mouseup', endDrag);
+
+      spH.addEventListener('touchstart', (e) => startDrag('H', e), { passive: false });
+      spV.addEventListener('touchstart', (e) => startDrag('V', e), { passive: false });
+      window.addEventListener('touchmove', (e) => {
+        if (!dragging || !e.touches[0]) return;
+        e.preventDefault();
+        moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+      window.addEventListener('touchend', endDrag);
+    }
+
+    // =========================================================================
+    // 8. ACTIONS (Menu & Hotkeys)
     // =========================================================================
     function executeAction(action) {
       const e = state.entries[state.selectedIndex];
@@ -2609,20 +2662,20 @@ Workbench - Верстак`;
       document.getElementById('btnToggleReplaceBar').addEventListener('click', () => document.getElementById('replaceBar').classList.toggle('hidden'));
       document.getElementById('btnCloseReplaceBar').addEventListener('click', () => document.getElementById('replaceBar').classList.add('hidden'));
       // Translation textarea with debounced Undo snapshot & table refresh
-      const ta = document.getElementById('translationInput');
-      ta.addEventListener('focus', () => { ta.dataset.lastVal = ta.value; });
-      ta.addEventListener('input', () => {
-        const e = state.entries[state.selectedIndex]; if (!e) return;
+      document.getElementById('btnReplaceOne').addEventListener('click', () => {
+        const from = document.getElementById('replaceTargetInput').value;
+        const to = document.getElementById('replaceWithInput').value;
+        const e = state.entries[state.selectedIndex];
+        if (!from || !e) return;
         const oldV = e.msgstr[state.activePluralTab] || '';
-        clearTimeout(lastSnapshotTimer);
-        lastSnapshotTimer = setTimeout(() => { pushUndoSnapshot(state.selectedIndex, state.activePluralTab, ta.dataset.lastVal || oldV, ta.value); ta.dataset.lastVal = ta.value; }, 450);
-        e.msgstr[state.activePluralTab] = ta.value;
+        if (!oldV.includes(from)) return showToast('Збігів у поточному рядку не знайдено', 'info');
+        const newV = oldV.split(from).join(to);
+        pushUndoSnapshot(state.selectedIndex, state.activePluralTab, oldV, newV);
+        e.msgstr[state.activePluralTab] = newV;
         updateEntryMeta(e);
         markDirty(e);
-        renderQaBadge(e);
-        clearTimeout(inputRenderTimer);
-        inputRenderTimer = setTimeout(() => { renderTable(); updateStats(); }, 100);
-        saveState();
+        renderEditor(); renderTable(); updateStats(); saveState();
+        showToast('Замінено у поточному рядку', 'success');
       });
       document.getElementById('btnReplaceAll').addEventListener('click', () => {
         const from = document.getElementById('replaceTargetInput').value;
@@ -2672,19 +2725,42 @@ Workbench - Верстак`;
       document.getElementById('btnResetHotkeys').addEventListener('click', () => { state.hotkeys = { ...DEFAULT_HOTKEYS }; renderHotkeysEditor(); applyViewLayout(); saveState(); showToast('Хоткеї скинуто до Poedit', 'info'); });
       document.getElementById('btnResetPanesInSettings').addEventListener('click', () => executeAction('resetPanes'));
 
-      document.getElementById('btnUploadGlossaryFile').addEventListener('click', () => document.getElementById('glossaryFileInput').click());
-      document.getElementById('glossaryFileInput').addEventListener('change', (e) => {
+      document.getElementById('btnExportConfig').addEventListener('click', () => {
+        const cfg = {
+          version: 1,
+          theme: state.theme,
+          panes: state.panes,
+          view: state.view,
+          qaRules: state.qaRules,
+          hotkeys: state.hotkeys,
+          settings: state.settings,
+          glossary: state.glossary
+        };
+        downloadBlob(new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' }), 'locaflow-settings.json');
+        showToast('Налаштування експортовано у JSON', 'success');
+      });
+      document.getElementById('btnImportConfig').addEventListener('click', () => document.getElementById('importConfigInput').click());
+      document.getElementById('importConfigInput').addEventListener('change', (e) => {
         const f = e.target.files[0]; if (!f) return;
         const r = new FileReader();
         r.onload = (ev) => {
-          const terms = parseGlossaryText(ev.target.result);
-          state.glossary = terms;
-          state.settings.rawGlossary = terms.map(t => `${t.source} - ${t.target}`).join('\n');
-          document.getElementById('cfgRawGlossary').value = state.settings.rawGlossary;
-          rebuildGlossaryCache();
-          rebuildAllEntryMeta();
-          saveState(); updateStats(); renderTable(); renderEditor();
-          showToast(`Завантажено ${terms.length} термінів`, 'success');
+          try {
+            const cfg = JSON.parse(ev.target.result);
+            if (cfg.theme) state.theme = cfg.theme;
+            if (cfg.panes) state.panes = { ...state.panes, ...cfg.panes };
+            if (cfg.view) state.view = { ...state.view, ...cfg.view };
+            if (cfg.qaRules) state.qaRules = { ...state.qaRules, ...cfg.qaRules };
+            if (cfg.hotkeys) state.hotkeys = { ...DEFAULT_HOTKEYS, ...cfg.hotkeys };
+            if (cfg.settings) state.settings = { ...state.settings, ...cfg.settings };
+            if (Array.isArray(cfg.glossary)) state.glossary = cfg.glossary;
+            rebuildGlossaryCache();
+            rebuildAllEntryMeta();
+            applyTheme(); applyViewLayout(); updateStats(); renderTable(); renderEditor(); saveState();
+            openSettings('ai');
+            showToast('Налаштування успішно імпортовано', 'success');
+          } catch (err) {
+            showToast('Некоректний JSON-файл налаштувань', 'error');
+          }
         };
         r.readAsText(f, 'UTF-8');
         e.target.value = '';
