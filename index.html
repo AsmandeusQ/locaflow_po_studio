@@ -417,6 +417,7 @@
               <span class="hidden sm:inline">Коментар</span>
             </button>
             <button id="btnCopySource" title="Копіювати з початкового тексту" class="px-2 py-1 text-[11px] font-medium rounded bg-slate-200/70 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-slate-700 transition">Копіювати</button>
+            <button id="btnClearTranslation" title="Стерти переклад (Ctrl+K)" class="px-2 py-1 text-[11px] font-medium rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition">Стерти</button>
             <button id="btnToggleSkip" title="Не перекладати цей рядок при пакетному перекладі" class="flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border bg-slate-100 dark:bg-surface-elevated text-slate-500 border-slate-200 dark:border-surface-border transition">
               <span>⊘</span>
               <span class="hidden sm:inline">Пропускати</span>
@@ -2777,6 +2778,7 @@ Workbench - Верстак`;
 
       document.querySelectorAll('.plural-tab').forEach(b => b.addEventListener('click', () => { state.activePluralTab = parseInt(b.dataset.plural, 10); renderEditor(); }));
       document.getElementById('btnCopySource').addEventListener('click', () => executeAction('copySource'));
+      document.getElementById('btnClearTranslation').addEventListener('click', () => executeAction('clearTranslation'));
       document.getElementById('btnEditCommentTop').addEventListener('click', () => executeAction('editComment'));
       document.getElementById('btnToggleSkip').addEventListener('click', () => {
         const e = state.entries[state.selectedIndex];
