@@ -148,7 +148,7 @@
       <div class="h-5 w-px bg-slate-200 dark:bg-surface-border hidden md:block"></div>
 
       <div class="flex items-center gap-1.5">
-        <input type="file" id="fileInput" accept=".po,.pot" class="hidden" />
+        <input type="file" id="fileInput" class="hidden" />
         <button id="btnOpenFile" title="Відкрити .po / .pot" class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-slate-700/80 border border-slate-200 dark:border-surface-border transition">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
           <span class="hidden lg:inline">Відкрити</span>
@@ -1736,11 +1736,13 @@ Workbench - Верстак`;
         if (state.filter === 'recent' && (!modAt || !trans)) continue;
 
         if (q) {
-          const hay = e._searchHay || (e._searchHay = `${e.msgid} ${e.msgid_plural || ''} ${e.msgstr.join(' ')} ${e.msgctxt || ''}`.toLowerCase());
+          const hay = e._searchHay || (e._searchHay = `${e.msgid} ${entryPlural(e)} ${e.msgstr.join(' ')} ${e.msgctxt || ''}`.toLowerCase());
           if (!hay.includes(q)) continue;
         }
         indices.push(idx);
       }
+
+      function entryPlural(entry) { return entry.msgid_plural || ''; }
 
       // Sorting
       indices.sort((a, b) => {
@@ -2489,15 +2491,24 @@ Workbench - Верстак`;
 
     function handleFileLoad(file) {
       if (!file) return;
+      if (!/\.(po|pot)$/i.test(file.name)) {
+        return showToast('Оберіть файл із розширенням .po або .pot', 'error');
+      }
       const r = new FileReader();
       r.onload = (e) => {
         const parsed = parsePO(e.target.result);
-        if (!parsed.entries.length) return showToast('Рядків не знайдено', 'error');
+        if (!parsed.entries.length) return showToast('Рядків не знайдено у файлі', 'error');
         state.fileName = file.name; state.header = parsed.header; state.entries = parsed.entries;
         state.selectedIndex = 0; state.suggestionsCache = {};
+        selectedSet.clear(); lastClickedIndex = null;
+        visibleRenderLimit = 150;
+        hasUnsavedChanges = false;
+        rebuildAllEntryMeta();
+        updateUnsavedUI();
         saveState(); updateStats(); renderTable(); renderEditor();
         showToast(`Завантажено ${parsed.entries.length} рядків`, 'success');
       };
+      r.onerror = () => showToast('Не вдалося прочитати файл', 'error');
       r.readAsText(file, 'UTF-8');
     }
 
