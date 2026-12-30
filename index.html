@@ -1706,6 +1706,62 @@ Workbench - Верстак`;
       };
     }
 
+    async function callAiVerifyBatch(entriesWithIdx) {
+      const { provider, model, geminiKey, openaiKey } = state.settings;
+      if (provider === 'gemini' && !geminiKey.trim()) throw new Error('NO_KEY_GEMINI');
+      if (provider === 'openai' && !openaiKey.trim()) throw new Error('NO_KEY_OPENAI');
+
+      const sysPrompt = `Ти — суворий редактор та QA-перевіряльник української локалізації.
+Тобі передається JSON-масив рядків. Для КОЖНОГО елемента порівняй оригінал (src) та переклад (dst).
+Шукай ЛИШЕ КРИТИЧНІ смислові помилки: коли переклад взагалі не відповідає оригіналу, втрачено важливу частину речення, перекладено не те слово/термін або спотворено зміст.
+НЕ чіпляйся до стилістики чи синонімів, якщо зміст передано правильно.
+Повертай ТІЛЬКИ валідний JSON-масив об'єктів з тими самими id:
+[{"id": 0, "ok": true, "reason": ""}, {"id": 1, "ok": false, "reason": "коротке пояснення українською (до 12 слів)"}]`;
+
+      const payload = entriesWithIdx.map(({ idx, entry }) => ({
+        id: idx,
+        ctx: entry.msgctxt || '',
+        src: entry.msgid,
+        dst: entry.msgid_plural
+          ? entry.msgstr.map((s, i) => `[${i}] ${s || ''}`).join(' | ')
+          : (entry.msgstr[0] || '')
+      }));
+
+      const userPrompt = JSON.stringify(payload);
+
+      let rawText = '';
+      if (provider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey.trim())}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ parts: [{ text: userPrompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+          })
+        });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `Gemini HTTP ${res.status}`);
+        rawText = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      } else {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${openaiKey.trim()}` },
+          body: JSON.stringify({
+            model,
+            temperature: 0.1,
+            messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: userPrompt }]
+          })
+        });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `OpenAI HTTP ${res.status}`);
+        rawText = (await res.json())?.choices?.[0]?.message?.content || '';
+      }
+
+      const parsed = JSON.parse(rawText.replace(/```json/gi, '').replace(/```/g, '').trim());
+      if (!Array.isArray(parsed)) throw new Error('ШІ повернув некоректний JSON-масив.');
+      return parsed;
+    }
+
     // =========================================================================
     // 7. FILTERING, SORTING & RENDERING
     // =========================================================================
@@ -2957,9 +3013,53 @@ Workbench - Верстак`;
         const log = document.getElementById('batchLog'); log.innerHTML = '';
         let done = 0, flagged = 0;
 
-        for (const idx of targets) {
-          if (batchCancelRequested) break;
-          if (batchMode === 'translate') {
+        if (batchMode === 'verify') {
+          const BATCH_SIZE = 15;
+          for (let i = 0; i < targets.length; i += BATCH_SIZE) {
+            if (batchCancelRequested) break;
+            const chunk = targets.slice(i, i + BATCH_SIZE);
+            document.getElementById('batchStatusText').textContent = `Перевірка #${chunk[0] + 1}–#${chunk[chunk.length - 1] + 1}...`;
+            try {
+              const results = await callAiVerifyBatch(chunk.map(idx => ({ idx, entry: state.entries[idx] })));
+              const resultMap = new Map(results.map(r => [Number(r.id), r]));
+              for (const idx of chunk) {
+                const res = resultMap.get(idx);
+                state.entries[idx]._aiVerified = true;
+                markDirty();
+                if (res && !res.ok) {
+                  flagged++;
+                  state.entries[idx].isFuzzy = true;
+                  if (res.reason) {
+                    state.entries[idx].translatorComments = state.entries[idx].translatorComments || [];
+                    const note = `[ШІ-перевірка]: ${String(res.reason).trim()}`;
+                    if (!state.entries[idx].translatorComments.includes(note)) {
+                      state.entries[idx].translatorComments.push(note);
+                    }
+                  }
+                  updateEntryMeta(state.entries[idx]);
+                  log.innerHTML += `<div class="text-amber-400">⚠ #${idx + 1} [Нечіткий]: ${escapeHtml(String(res.reason || 'Невідповідність оригіналу'))}</div>`;
+                } else {
+                  log.innerHTML += `<div class="text-emerald-400">✓ #${idx + 1}: ОК</div>`;
+                }
+                done++;
+              }
+            } catch (err) {
+              log.innerHTML += `<div class="text-rose-400">✗ Батч #${chunk[0] + 1}–#${chunk[chunk.length - 1] + 1}: ${escapeHtml(err.message)}</div>`;
+              if (err.message.startsWith('NO_KEY')) break;
+              done += chunk.length;
+            }
+            log.scrollTop = log.scrollHeight;
+            const pct = Math.round((done / targets.length) * 100);
+            document.getElementById('batchProgressBar').style.width = `${pct}%`;
+            document.getElementById('batchProgressPct').textContent = `${pct}%`;
+            saveState();
+            updateStats();
+            renderTable();
+            if (chunk.includes(state.selectedIndex)) renderEditor();
+          }
+        } else {
+          for (const idx of targets) {
+            if (batchCancelRequested) break;
             document.getElementById('batchStatusText').textContent = `Переклад #${idx + 1}...`;
             try {
               const sug = await callAiForEntry(state.entries[idx]);
@@ -2975,41 +3075,16 @@ Workbench - Верстак`;
               log.innerHTML += `<div class="text-rose-400">✗ #${idx + 1}: ${escapeHtml(err.message)}</div>`;
               if (err.message.startsWith('NO_KEY')) break;
             }
-          } else {
-            document.getElementById('batchStatusText').textContent = `Перевірка #${idx + 1}...`;
-            try {
-              const res = await callAiVerifyEntry(state.entries[idx]);
-              state.entries[idx]._aiVerified = true;
-              markDirty();
-              if (!res.ok) {
-                flagged++;
-                state.entries[idx].isFuzzy = true;
-                if (res.reason) {
-                  state.entries[idx].translatorComments = state.entries[idx].translatorComments || [];
-                  const note = `[ШІ-перевірка]: ${res.reason}`;
-                  if (!state.entries[idx].translatorComments.includes(note)) {
-                    state.entries[idx].translatorComments.push(note);
-                  }
-                }
-                updateEntryMeta(state.entries[idx]);
-                log.innerHTML += `<div class="text-amber-400">⚠ #${idx + 1} [Нечіткий]: ${escapeHtml(res.reason || 'Невідповідність оригіналу')}</div>`;
-              } else {
-                log.innerHTML += `<div class="text-emerald-400">✓ #${idx + 1}: ОК</div>`;
-              }
-            } catch (err) {
-              log.innerHTML += `<div class="text-rose-400">✗ #${idx + 1}: ${escapeHtml(err.message)}</div>`;
-              if (err.message.startsWith('NO_KEY')) break;
-            }
+            log.scrollTop = log.scrollHeight;
+            done++;
+            const pct = Math.round((done / targets.length) * 100);
+            document.getElementById('batchProgressBar').style.width = `${pct}%`;
+            document.getElementById('batchProgressPct').textContent = `${pct}%`;
+            saveState();
+            updateStats();
+            renderTable();
+            if (idx === state.selectedIndex) renderEditor();
           }
-          log.scrollTop = log.scrollHeight;
-          done++;
-          const pct = Math.round((done / targets.length) * 100);
-          document.getElementById('batchProgressBar').style.width = `${pct}%`;
-          document.getElementById('batchProgressPct').textContent = `${pct}%`;
-          saveState();
-          updateStats();
-          renderTable();
-          if (idx === state.selectedIndex) renderEditor();
         }
 
         btnS.classList.remove('hidden');
