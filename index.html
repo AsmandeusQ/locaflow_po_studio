@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="uk" class="dark">
 <head>
@@ -134,7 +135,7 @@
     #dropOverlay.active { display: flex; }
   </style>
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-surface-dark dark:text-slate-100 transition-colors duration-200">
+<body class="h-screen h-[100dvh] w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-surface-dark dark:text-slate-100 transition-colors duration-200">
 
   <!-- Drag & Drop Overlay -->
   <div id="dropOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-indigo-950/75 backdrop-blur-sm border-4 border-dashed border-indigo-400 m-3 rounded-2xl pointer-events-none">
@@ -612,9 +613,15 @@
 
         <!-- Hotkeys Editor Tab -->
         <div id="stab-hotkeys" class="settings-pane hidden space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Натисніть на комбінацію та введіть нову (Escape — скасувати запис).</p>
             <button id="btnResetHotkeys" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-surface-elevated hover:bg-slate-300 dark:hover:bg-slate-700 font-medium transition">Скинути до стандартних Poedit</button>
+          </div>
+          <div id="hotkeysEditorList" class="rounded-xl border border-slate-200 dark:border-surface-border bg-slate-50 dark:bg-surface-dark divide-y divide-slate-200 dark:divide-surface-border"></div>
+        </div>
+      </div>
+
+      <!-- Footer -->
       <div class="px-5 py-3 border-t border-slate-200 dark:border-surface-border bg-slate-50 dark:bg-surface-dark/50 flex justify-between items-center gap-2 flex-wrap">
         <div class="flex items-center gap-2 flex-wrap">
           <button id="btnResetPanesInSettings" class="px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-surface-elevated hover:bg-slate-300 text-xs font-medium transition">Скинути розмір панелей</button>
@@ -2644,6 +2651,12 @@ Workbench - Верстак`;
           if (wasHidden) target.classList.remove('hidden');
         });
       });
+      document.querySelectorAll('.menu-item[data-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeAllMenus();
+          executeAction(btn.dataset.action);
+        });
+      });
       window.addEventListener('click', closeAllMenus);
 
       // Mass Selection & Bulk Actions listeners
@@ -3165,3 +3178,4 @@ Workbench - Верстак`;
   </script>
 </body>
 </html>
+```
