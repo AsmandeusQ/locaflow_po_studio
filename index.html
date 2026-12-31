@@ -31,12 +31,58 @@
     };
   </script>
   <style>
+    html.dark {
+      color-scheme: dark;
+    }
+
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: transparent; }
     .dark ::-webkit-scrollbar-thumb { background: #3b4254; border-radius: 999px; }
     .dark ::-webkit-scrollbar-thumb:hover { background: #4c556b; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Custom muted dark-mode checkboxes so they don't glow white */
+    html.dark input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      background-color: #272c3a;
+      border: 1px solid #475569;
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      vertical-align: middle;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+    html.dark input[type="checkbox"]:hover {
+      border-color: #6b7694;
+    }
+    html.dark input[type="checkbox"]:checked {
+      background-color: #62688a;
+      border-color: #7c83a6;
+    }
+    html.dark input[type="checkbox"]:checked::after {
+      content: '';
+      width: 8px;
+      height: 5px;
+      border-left: 2px solid #e2e8f0;
+      border-bottom: 2px solid #e2e8f0;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+    html.dark input[type="checkbox"]:indeterminate {
+      background-color: #62688a;
+      border-color: #7c83a6;
+    }
+    html.dark input[type="checkbox"]:indeterminate::after {
+      content: '';
+      width: 8px;
+      height: 2px;
+      background-color: #e2e8f0;
+      border-radius: 1px;
+    }
 
     /* Highlight tokens in source text */
     .token-placeholder {
@@ -65,7 +111,7 @@
       background: rgba(245, 158, 11, 0.14); color: #b45309;
     }
 
-    /* Soften accent colors in dark mode (even more desaturated) */
+    /* Soften accent colors in dark mode (muted / pastel-grey) */
     .dark .bg-indigo-600 { background-color: #62688a; }
     .dark .bg-indigo-600:hover, .dark .hover\:bg-indigo-500:hover { background-color: #6f7699; }
     .dark .bg-emerald-600 { background-color: #557d6e; }
@@ -92,6 +138,13 @@
     .dark .from-indigo-500 { --tw-gradient-from: #62688a var(--tw-gradient-from-position); }
     .dark .via-violet-500 { --tw-gradient-via: #71668a var(--tw-gradient-via-position); }
     .dark .to-fuchsia-500 { --tw-gradient-to: #876682 var(--tw-gradient-to-position); }
+
+    /* Resizable Splitter Handles */
+    .splitter-h {
+      height: 10px;
+      cursor: row-resize;
+      background: transparent;
+      position: relative;
       z-index: 20;
       touch-action: none;
       transition: background-color 0.15s;
@@ -104,7 +157,7 @@
       transition: background-color 0.15s, width 0.15s, height 0.15s;
     }
     .splitter-h:hover::after, .splitter-h.dragging::after {
-      background: #6366f1;
+      background: #7c83a6;
       width: 72px;
       height: 4px;
     }
@@ -126,14 +179,14 @@
       transition: background-color 0.15s, width 0.15s, height 0.15s;
     }
     .splitter-v:hover::after, .splitter-v.dragging::after {
-      background: #6366f1;
+      background: #7c83a6;
       height: 72px;
       width: 4px;
     }
 
     @media (max-width: 768px) {
-      header button, nav button, #editorPane button, #bulkActionBar button {
-        min-height: 34px;
+      header button, nav button, #bulkActionBar button {
+        min-height: 32px;
       }
       .splitter-h { height: 14px; }
       .splitter-h::after { top: 5px; width: 64px; height: 4px; }
@@ -141,17 +194,24 @@
       .splitter-v::after { left: 5px; height: 64px; width: 4px; }
     }
 
+    /* Compact, balanced buttons in editor pane on tablets & touch devices */
     @media (max-width: 1024px), (pointer: coarse) {
-      header button, nav button, #editorPane button, #bulkActionBar button, #rightSidebar button {
-        min-height: 38px;
-        min-width: 38px;
-        padding-left: 0.65rem;
-        padding-right: 0.65rem;
+      header button, nav button, #bulkActionBar button, #rightSidebar button {
+        min-height: 34px;
+        padding-left: 0.6rem;
+        padding-right: 0.6rem;
       }
-      #btnCopySourceText, #btnCopyTranslationText {
-        min-height: 30px;
-        padding: 0.25rem 0.6rem;
+      #editorPane button {
+        min-height: 28px;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
         font-size: 11px;
+      }
+      #editorPane #btnPrevRow, #editorPane #btnNextRow {
+        min-width: 28px;
+        width: 28px;
+        padding-left: 0;
+        padding-right: 0;
       }
     }
 
@@ -188,10 +248,10 @@
       caret-color: #0f172a;
     }
     .dark #translationInput {
-      caret-color: #f1f5f9;
+      caret-color: #d6dbe6;
     }
     #translationInput::placeholder {
-      color: #94a3b8;
+      color: #828ca3;
     }
 
     body.is-resizing {
@@ -225,7 +285,7 @@
     </div>
   </div>
 
-  <!-- Simplified Top Toolbar (Logo + Edit + View + Open + Save + Search + Drawer Menu) -->
+  <!-- Top Toolbar (Logo + Edit + View + Open + Save + Search + Drawer Menu) -->
   <header class="shrink-0 h-12 px-3 sm:px-4 flex items-center justify-between gap-2 bg-white dark:bg-surface-panel border-b border-slate-200 dark:border-surface-border z-40">
     <!-- Left: Logo, Edit, View, Open & Save -->
     <div class="flex items-center gap-2 min-w-0">
@@ -317,7 +377,7 @@
     </div>
   </header>
 
-  <!-- Slide-out Side Menu Drawer (All secondary top buttons live here) -->
+  <!-- Slide-out Side Menu Drawer -->
   <div id="appDrawerBackdrop" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-[2px] transition-opacity opacity-0"></div>
   <aside id="appDrawer" class="fixed top-0 right-0 bottom-0 z-50 w-72 max-w-[85vw] bg-white dark:bg-surface-panel border-l border-slate-200 dark:border-surface-border shadow-2xl transform translate-x-full transition-transform duration-200 ease-out flex flex-col">
     <div class="px-4 h-12 flex items-center justify-between border-b border-slate-200 dark:border-surface-border shrink-0">
@@ -326,7 +386,7 @@
     </div>
 
     <div class="flex-1 overflow-y-auto p-3 space-y-4 text-xs">
-      <!-- File (duplicated Open & Save) -->
+      <!-- File -->
       <div class="space-y-1.5">
         <div class="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Файл</div>
         <div class="grid grid-cols-2 gap-1.5">
@@ -368,7 +428,7 @@
           <span>Пошук помилок (ШІ)</span>
         </button>
         <button id="btnToggleReplaceBar" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-slate-700/80 border border-slate-200 dark:border-surface-border font-medium transition">
-          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
           <span>Пошук і заміна (Ctrl+H)</span>
         </button>
       </div>
@@ -394,12 +454,12 @@
   </aside>
 
   <!-- Replace Bar (collapsible) -->
-  <div id="replaceBar" class="hidden shrink-0 px-3 sm:px-4 py-1.5 bg-indigo-50/70 dark:bg-indigo-950/30 border-b border-indigo-200 dark:border-indigo-500/30 flex items-center gap-2 text-xs flex-wrap">
-    <span class="font-semibold text-indigo-700 dark:text-indigo-300">Заміна в перекладі:</span>
+  <div id="replaceBar" class="hidden shrink-0 px-3 sm:px-4 py-1.5 bg-indigo-50/70 dark:bg-surface-elevated border-b border-indigo-200 dark:border-surface-border flex items-center gap-2 text-xs flex-wrap">
+    <span class="font-semibold text-indigo-700 dark:text-indigo-400">Заміна в перекладі:</span>
     <input id="replaceTargetInput" type="text" placeholder="Що шукати..." class="px-2.5 py-1 rounded bg-white dark:bg-surface-dark border border-slate-300 dark:border-surface-border w-44 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
     <input id="replaceWithInput" type="text" placeholder="На що замінити..." class="px-2.5 py-1 rounded bg-white dark:bg-surface-dark border border-slate-300 dark:border-surface-border w-44 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
     <button id="btnReplaceOne" class="px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">Замінити в поточному</button>
-    <button id="btnReplaceAll" class="px-2.5 py-1 rounded bg-slate-200 hover:bg-slate-300 dark:bg-surface-elevated dark:hover:bg-slate-700 font-medium transition">Замінити всюди</button>
+    <button id="btnReplaceAll" class="px-2.5 py-1 rounded bg-slate-200 hover:bg-slate-300 dark:bg-surface-panel dark:hover:bg-slate-700 font-medium transition">Замінити всюди</button>
     <button id="btnCloseReplaceBar" class="ml-auto px-2 py-0.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">✕</button>
   </div>
 
@@ -431,8 +491,8 @@
       <!-- Entries List Table (Top) -->
       <div id="tablePane" class="flex-1 min-h-[120px] overflow-auto bg-white dark:bg-surface-dark flex flex-col">
         <!-- Bulk Actions Bar -->
-        <div id="bulkActionBar" class="hidden sticky top-0 z-20 shrink-0 px-3 py-2 bg-indigo-50/95 dark:bg-indigo-950/95 backdrop-blur border-b border-indigo-200 dark:border-indigo-500/30 flex items-center justify-between gap-2 flex-wrap text-xs animate-fade-in">
-          <div class="flex items-center gap-2 font-semibold text-indigo-700 dark:text-indigo-300">
+        <div id="bulkActionBar" class="hidden sticky top-0 z-20 shrink-0 px-3 py-2 bg-indigo-50/95 dark:bg-surface-elevated/95 backdrop-blur border-b border-indigo-200 dark:border-surface-border flex items-center justify-between gap-2 flex-wrap text-xs animate-fade-in">
+          <div class="flex items-center gap-2 font-semibold text-indigo-700 dark:text-indigo-400">
             <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-mono" id="bulkSelectedCount">0</span>
             <span>рядків виділено</span>
           </div>
@@ -440,9 +500,9 @@
             <button id="btnBulkClear" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-medium transition">Стерти переклад</button>
             <button id="btnBulkFuzzyToggle" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-medium transition">Нечіткий ±</button>
             <button id="btnBulkSkipToggle" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-medium transition" title="Позначити або зняти пропуск при пакетному перекладі">⊘ Пропускати ±</button>
-            <button id="btnBulkCopySource" class="px-2.5 py-1 rounded-lg bg-white dark:bg-surface-elevated hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-surface-border font-medium transition">Копіювати оригінал</button>
+            <button id="btnBulkCopySource" class="px-2.5 py-1 rounded-lg bg-white dark:bg-surface-panel hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-surface-border font-medium transition">Копіювати оригінал</button>
             <button id="btnBulkTranslateAi" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">Перекласти через ШІ</button>
-            <button id="btnBulkDeselect" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-200/70 hover:bg-slate-300/70 dark:bg-surface-elevated dark:hover:bg-slate-700 font-medium transition">✕ Скасувати виділення</button>
+            <button id="btnBulkDeselect" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white bg-slate-200/70 hover:bg-slate-300/70 dark:bg-surface-panel dark:hover:bg-slate-700 font-medium transition">✕ Скасувати виділення</button>
           </div>
         </div>
 
@@ -470,46 +530,46 @@
 
       <!-- Bottom Editor Pane -->
       <div id="editorPane" class="shrink-0 bg-slate-50 dark:bg-surface-panel flex flex-col overflow-hidden" style="height: 250px;">
-        <!-- Source & Translation Panes -->
-        <div class="flex-1 min-h-0 p-3 grid grid-cols-1 md:grid-cols-2 gap-3 overflow-y-auto">
+        <!-- Source & Translation Panes with clear visible divider -->
+        <div class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 md:divide-x-2 md:divide-slate-300 dark:md:divide-slate-600/80 overflow-y-auto">
           <!-- Source -->
-          <div class="flex flex-col gap-1.5 min-h-0">
+          <div class="flex flex-col gap-1.5 min-h-0 p-3 border-b-2 border-slate-300 dark:border-slate-600/80 md:border-b-0">
             <div class="flex flex-col gap-1 shrink-0">
               <div class="flex items-center gap-2">
                 <label id="sourcePaneLabel" class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Оригінал (EN)</label>
                 <span id="activePluralSourceLabel" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-400">Множина</span>
               </div>
               <div class="flex items-center justify-end gap-1.5 w-full">
-                <button type="button" id="btnToggleCommentView" title="Показати/сховати коментар замість оригіналу" class="flex items-center justify-center gap-1 px-2.5 py-1 text-[10px] font-medium rounded bg-slate-200/70 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                <button type="button" id="btnToggleCommentView" title="Показати/сховати коментар замість оригіналу" class="flex items-center justify-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded bg-slate-200/70 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition whitespace-nowrap">
                   <span>💬</span>
                   <span>Коментар</span>
                 </button>
-                <button type="button" id="btnCopySourceText" title="Скопіювати текст оригіналу" class="px-2.5 py-1 text-[10px] font-medium rounded bg-slate-200/70 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">Копіювати</button>
+                <button type="button" id="btnCopySourceText" title="Скопіювати текст оригіналу" class="px-2.5 py-1 text-[11px] font-medium rounded bg-slate-200/70 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition whitespace-nowrap">Копіювати</button>
               </div>
             </div>
             <div id="sourceDisplay" class="flex-1 min-h-[72px] overflow-y-auto p-3 rounded-xl bg-white dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-sm leading-relaxed select-text break-words"></div>
           </div>
 
           <!-- Translation -->
-          <div class="flex flex-col gap-1.5 min-h-0">
+          <div class="flex flex-col gap-1.5 min-h-0 p-3">
             <div class="flex flex-col gap-1 shrink-0">
               <div class="flex items-center justify-between gap-2">
                 <label class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Переклад (UA)</label>
                 <span id="charCountBadge" class="text-[10px] font-mono text-slate-400 dark:text-slate-500 whitespace-nowrap">0 / 0 симв.</span>
               </div>
-              <div class="flex items-center gap-1 w-full">
-                <button type="button" id="btnCopyTranslationText" title="Скопіювати текст перекладу" class="flex-1 min-w-0 px-1.5 py-1 text-[10px] font-medium rounded bg-slate-200/70 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition truncate">Копіювати</button>
-                <button id="btnClearTranslation" title="Стерти переклад (Ctrl+K)" class="flex-1 min-w-0 px-1.5 py-1 text-[10px] font-medium rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition truncate">Стерти</button>
-                <button id="btnToggleSkip" title="Не перекладати цей рядок при пакетному перекладі" class="flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-1 text-[10px] font-medium rounded border bg-slate-100 dark:bg-surface-elevated text-slate-500 border-slate-200 dark:border-surface-border transition truncate">
+              <div class="flex items-center gap-1 w-full overflow-x-auto">
+                <button type="button" id="btnCopyTranslationText" title="Скопіювати текст перекладу" class="flex-1 min-w-0 px-2 py-1 text-[10px] font-medium rounded bg-slate-200/70 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition whitespace-nowrap">Копіювати</button>
+                <button id="btnClearTranslation" title="Стерти переклад (Ctrl+K)" class="flex-1 min-w-0 px-2 py-1 text-[10px] font-medium rounded bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition whitespace-nowrap">Стерти</button>
+                <button id="btnToggleSkip" title="Не перекладати цей рядок при пакетному перекладі" class="flex-1 min-w-0 flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-medium rounded border bg-slate-100 dark:bg-surface-elevated text-slate-500 border-slate-200 dark:border-surface-border transition whitespace-nowrap">
                   <span>⊘</span>
                   <span class="hidden sm:inline">Пропускати</span>
                 </button>
-                <button id="btnToggleFuzzy" title="Нечіткий (потребує перевірки)" class="flex-1 min-w-0 flex items-center justify-center gap-1 px-1.5 py-1 text-[10px] font-semibold rounded border transition truncate">
+                <button id="btnToggleFuzzy" title="Нечіткий (потребує перевірки)" class="flex-1 min-w-0 flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-semibold rounded border transition whitespace-nowrap">
                   <span class="w-1.5 h-1.5 rounded-full bg-current shrink-0"></span>
                   <span>Нечіткий</span>
                 </button>
-                <button id="btnPrevRow" title="Попередній рядок (Ctrl+Shift+G)" class="w-7 h-7 sm:w-8 sm:h-7 flex items-center justify-center rounded-md bg-slate-200/80 dark:bg-surface-elevated border border-slate-300/70 dark:border-surface-border text-xs font-bold active:bg-slate-500 active:text-white transition-colors shrink-0">↑</button>
-                <button id="btnNextRow" title="Наступний рядок (Ctrl+G)" class="w-7 h-7 sm:w-8 sm:h-7 flex items-center justify-center rounded-md bg-slate-200/80 dark:bg-surface-elevated border border-slate-300/70 dark:border-surface-border text-xs font-bold active:bg-slate-500 active:text-white transition-colors shrink-0">↓</button>
+                <button id="btnPrevRow" title="Попередній рядок (Ctrl+Shift+G)" class="w-7 h-7 flex items-center justify-center rounded-md bg-slate-200/80 dark:bg-surface-elevated border border-slate-300/70 dark:border-surface-border text-xs font-bold active:bg-slate-500 active:text-white transition-colors shrink-0">↑</button>
+                <button id="btnNextRow" title="Наступний рядок (Ctrl+G)" class="w-7 h-7 flex items-center justify-center rounded-md bg-slate-200/80 dark:bg-surface-elevated border border-slate-300/70 dark:border-surface-border text-xs font-bold active:bg-slate-500 active:text-white transition-colors shrink-0">↓</button>
               </div>
             </div>
             <div class="flex items-stretch gap-2 flex-1 min-h-[72px]">
@@ -540,7 +600,7 @@
           <button id="sideTabSuggestions" class="px-3 py-1.5 text-xs font-semibold border-b-2 transition">Пропозиції (ШІ)</button>
           <button id="sideTabGlossary" class="px-3 py-1.5 text-xs font-semibold border-b-2 transition">Термінологія <span id="sideGlossaryCount" class="ml-1 font-mono text-[10px] opacity-70">0</span></button>
         </div>
-        <label class="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 cursor-pointer pr-1" title="Автоматично запитувати ШІ">
+        <label class="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 cursor-pointer pr-1" title="Автоматично запитувати ШІ">
           <input type="checkbox" id="chkAutoAi" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
           <span>Авто</span>
         </label>
@@ -757,11 +817,11 @@
       <div class="p-5 space-y-4 text-xs">
         <div class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-surface-dark border border-slate-200 dark:border-surface-border">
           <span id="batchAvailableLabel">Неперекладених рядків:</span>
-          <span id="batchAvailableCount" class="font-mono font-bold text-indigo-500 text-sm">0</span>
+          <span id="batchAvailableCount" class="font-mono font-bold text-indigo-400 text-sm">0</span>
         </div>
         <div id="batchResetVerifyRow" class="hidden items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-          <span>Вже перевірено ШІ: <strong id="batchVerifiedCount" class="font-mono text-emerald-500">0</strong></span>
-          <button type="button" id="btnResetAiVerified" class="text-rose-500 hover:text-rose-400 underline font-medium">Скинути історію перевірок</button>
+          <span>Вже перевірено ШІ: <strong id="batchVerifiedCount" class="font-mono text-emerald-400">0</strong></span>
+          <button type="button" id="btnResetAiVerified" class="text-rose-400 hover:text-rose-300 underline font-medium">Скинути історію перевірок</button>
         </div>
         <div>
           <label class="block font-semibold mb-1.5">Скільки рядків обробити?</label>
@@ -773,7 +833,7 @@
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span id="batchStatusText" class="text-slate-500 dark:text-slate-400">Готово до запуску</span>
-            <span id="batchProgressPct" class="font-mono font-semibold text-indigo-500">0%</span>
+            <span id="batchProgressPct" class="font-mono font-semibold text-indigo-400">0%</span>
           </div>
           <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-surface-elevated overflow-hidden">
             <div id="batchProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-200" style="width: 0%"></div>
@@ -1914,8 +1974,8 @@ Workbench - Верстак`;
         else if (trans) dot = 'bg-emerald-500';
 
         let bg = 'hover:bg-slate-50 dark:hover:bg-surface-elevated/60';
-        if (isMulti) bg = 'bg-indigo-100/80 dark:bg-indigo-500/25 ring-1 ring-inset ring-indigo-500/40';
-        else if (isSel) bg = 'bg-indigo-50 dark:bg-indigo-500/15 ring-1 ring-inset ring-indigo-500/40';
+        if (isMulti) bg = 'bg-indigo-100/80 dark:bg-indigo-500/20 ring-1 ring-inset ring-indigo-500/35';
+        else if (isSel) bg = 'bg-indigo-50 dark:bg-indigo-500/15 ring-1 ring-inset ring-indigo-500/35';
         else if (e.isFuzzy) bg = 'bg-amber-50/40 dark:bg-amber-500/5 hover:bg-slate-50 dark:hover:bg-surface-elevated/60';
 
         const dst = e.msgid_plural ? (e.msgstr[0] || e.msgstr[1] || e.msgstr[2] || '') : (e.msgstr[0] || '');
@@ -1929,7 +1989,7 @@ Workbench - Верстак`;
               <input type="checkbox" data-chk-idx="${idx}" ${isMulti ? 'checked' : ''} class="row-chk rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500 cursor-pointer" />
             </td>
             <td class="px-2 py-2 text-center font-mono text-[11px] text-slate-400 ${state.view.showIds ? '' : 'hidden'}">
-              <div class="flex items-center justify-center gap-1.5"><span class="w-2 h-2 rounded-full shrink-0 ${dot}"></span><span>${idx + 1}</span>${e._skipBatch ? '<span class="text-slate-400 text-[10px] font-bold" title="Пропускається при пакетному перекладі">⊘</span>' : (e._aiVerified ? '<span class="text-emerald-500 text-[10px] font-bold" title="Перевірено ШІ">✓</span>' : '')}</div>
+              <div class="flex items-center justify-center gap-1.5"><span class="w-2 h-2 rounded-full shrink-0 ${dot}"></span><span>${idx + 1}</span>${e._skipBatch ? '<span class="text-slate-400 text-[10px] font-bold" title="Пропускається при пакетному перекладі">⊘</span>' : (e._aiVerified ? '<span class="text-emerald-400 text-[10px] font-bold" title="Перевірено ШІ">✓</span>' : '')}</div>
             </td>
             <td class="px-3 py-2 truncate font-medium text-slate-800 dark:text-slate-100" title="${escapeHtml((e.msgctxt ? e.msgctxt + ' | ' : '') + e.msgid)}">${hasComments ? `<span class="mr-1 text-[11px]" title="Коментар: ${commentTooltip}">💬</span>` : ''}${keyBadge}${escapeHtml(e.msgid)}</td>
             <td class="px-3 py-2 truncate ${trans ? (e.isFuzzy ? 'text-amber-700 dark:text-amber-300 italic' : 'text-slate-700 dark:text-slate-200') : 'text-slate-400 italic'}">${dst ? escapeHtml(dst) : '— не перекладено —'}</td>
@@ -2002,24 +2062,24 @@ Workbench - Верстак`;
       const btnComment = document.getElementById('btnToggleCommentView');
       if (btnComment) {
         if (showCommentInSource) {
-          btnComment.className = 'flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded border border-amber-500/40 bg-amber-500/20 text-amber-700 dark:text-amber-300 transition';
+          btnComment.className = 'flex items-center justify-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-amber-500/40 bg-amber-500/20 text-amber-700 dark:text-amber-300 transition whitespace-nowrap';
         } else if (hasComments) {
-          btnComment.className = 'flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 transition';
+          btnComment.className = 'flex items-center justify-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 transition whitespace-nowrap';
         } else {
-          btnComment.className = 'flex items-center gap-1 px-2 py-0.5 text-[10px] font-medium rounded border border-transparent bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated/60 dark:hover:bg-slate-700 text-slate-400 dark:text-slate-500 opacity-60 hover:opacity-100 transition';
+          btnComment.className = 'flex items-center justify-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded border border-transparent bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated/60 dark:hover:bg-slate-700 text-slate-400 dark:text-slate-500 opacity-60 hover:opacity-100 transition whitespace-nowrap';
         }
       }
 
       const btnF = document.getElementById('btnToggleFuzzy');
       btnF.className = e.isFuzzy
-        ? 'flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded border bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-500/40 transition'
-        : 'flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded border bg-slate-100 dark:bg-surface-elevated text-slate-500 border-slate-200 dark:border-surface-border transition';
+        ? 'flex-1 min-w-0 flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-semibold rounded border bg-amber-500/20 text-amber-600 dark:text-amber-300 border-amber-500/40 transition whitespace-nowrap'
+        : 'flex-1 min-w-0 flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-semibold rounded border bg-slate-100 dark:bg-surface-elevated text-slate-500 border-slate-200 dark:border-surface-border transition whitespace-nowrap';
 
       const btnSkip = document.getElementById('btnToggleSkip');
       if (btnSkip) {
         btnSkip.className = e._skipBatch
-          ? 'flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded border bg-slate-700 text-white dark:bg-slate-600 border-slate-600 transition'
-          : 'flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border bg-slate-100 dark:bg-surface-elevated text-slate-500 border-slate-200 dark:border-surface-border transition';
+          ? 'flex-1 min-w-0 flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-semibold rounded border bg-slate-700 text-white dark:bg-slate-600 border-slate-600 transition whitespace-nowrap'
+          : 'flex-1 min-w-0 flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-medium rounded border bg-slate-100 dark:bg-surface-elevated text-slate-500 border-slate-200 dark:border-surface-border transition whitespace-nowrap';
       }
 
       const pTabs = document.getElementById('pluralTabs');
@@ -2029,8 +2089,8 @@ Workbench - Верстак`;
         pTabs.querySelectorAll('.plural-tab').forEach(b => {
           const p = parseInt(b.dataset.plural, 10);
           b.className = p === state.activePluralTab
-            ? 'plural-tab px-2 py-0.5 text-[10px] font-semibold rounded bg-violet-600 text-white'
-            : 'plural-tab px-2 py-0.5 text-[10px] font-semibold rounded bg-slate-200 dark:bg-surface-elevated text-slate-600 dark:text-slate-300';
+            ? 'plural-tab flex-1 px-2 py-1 text-[10px] font-semibold rounded bg-violet-600 text-white'
+            : 'plural-tab flex-1 px-2 py-1 text-[10px] font-semibold rounded bg-slate-200 dark:bg-surface-elevated text-slate-600 dark:text-slate-300';
         });
       } else {
         pTabs.classList.add('hidden'); pTabs.classList.remove('flex'); pLbl.classList.add('hidden'); state.activePluralTab = 0;
@@ -2321,7 +2381,7 @@ Workbench - Верстак`;
           renderHotkeysEditor();
           const activeBtn = container.querySelector(`button[data-hk-edit="${recordingHotkeyKey}"]`);
           activeBtn.textContent = 'Натисніть комбінацію...';
-          activeBtn.classList.add('ring-2', 'ring-indigo-500', 'text-indigo-500');
+          activeBtn.classList.add('ring-2', 'ring-indigo-500', 'text-indigo-400');
         });
       });
     }
@@ -2494,9 +2554,6 @@ Workbench - Верстак`;
         });
       });
 
-      document.querySelectorAll('.menu-item[data-action]').forEach(btn => {
-        btn.addEventListener('click', () => { closeDrawer(); executeAction(btn.dataset.action); });
-      });
       document.querySelectorAll('[data-view-toggle]').forEach(btn => {
         btn.addEventListener('click', () => {
           const k = btn.dataset.viewToggle;
