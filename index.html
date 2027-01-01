@@ -1,10 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="uk" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>LocaFlow PO Studio — Сучасний редактор перекладів</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='50%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%23d946ef'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 20h20M26 16v4m2 16a30 30 0 0 1-8-16m10 16c-2 4-6 8-12 10m18 2l8-18 8 18m-13-6h10' stroke='%23fff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23636b99'/%3E%3Cstop offset='50%25' stop-color='%2378739e'/%3E%3Cstop offset='100%25' stop-color='%238c7399'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M16 20h20M26 16v4m2 16a30 30 0 0 1-8-16m10 16c-2 4-6 8-12 10m18 2l8-18 8 18m-13-6h10' stroke='%23e2e8f0' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -58,7 +59,7 @@
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-    /* Highlight tokens in source text (muted accents for dark mode) */
+    /* Highlight tokens in source text (muted desaturated accents for dark mode) */
     .token-placeholder {
       display: inline-block; padding: 0 5px; border-radius: 5px;
       font-family: 'JetBrains Mono', monospace; font-size: 0.85em;
@@ -85,7 +86,7 @@
       background: rgba(245, 158, 11, 0.14); color: #b45309;
     }
 
-    /* Dark checkboxes */
+    /* Dark mode checkboxes */
     .dark input[type="checkbox"] {
       accent-color: #636b99;
       background-color: #272c3a;
@@ -144,6 +145,7 @@
       .splitter-v::after { left: 5px; height: 64px; width: 4px; }
     }
 
+    /* Translation highlight backdrop */
     .hl-wrap {
       position: relative;
       flex: 1;
@@ -195,26 +197,455 @@
     .animate-fade-in { animation: fadeInUp 0.15s ease-out forwards; }
 
     #dropOverlay.active { display: flex; }
-
     #appDrawerBackdrop.open { display: block; opacity: 1; }
     #appDrawer.open { transform: translateX(0); }
   </style>
 </head>
 <body class="overflow-hidden flex flex-col bg-slate-50 text-slate-900 dark:bg-surface-dark dark:text-slate-200 transition-colors duration-200">
-  <!-- ... вміст тіла залишається таким самим, як у вашому файлі ... -->
-  <!-- Додайте наступну функцію у <script> (одразу після window.addEventListener('DOMContentLoaded', ...)) -->
+
+  <!-- Drag & Drop Overlay -->
+  <div id="dropOverlay" class="hidden fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-sm items-center justify-center p-6">
+    <div class="border-2 border-dashed border-slate-400/70 dark:border-indigo-400/40 bg-white/95 dark:bg-surface-panel/95 rounded-2xl p-10 text-center max-w-md shadow-2xl">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">Відпустіть файл .po або .pot</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Він автоматично завантажиться в редактор і збережеться в браузері</p>
+    </div>
+  </div>
+
+  <!-- Top Header Toolbar -->
+  <header class="h-14 shrink-0 px-3 sm:px-4 border-b border-slate-200 dark:border-surface-border bg-white/90 dark:bg-surface-panel/95 backdrop-blur flex items-center justify-between gap-2 z-30">
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+      <!-- Hamburger Drawer Button -->
+      <button id="btnOpenDrawer" type="button" title="Меню" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-elevated transition-colors shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+
+      <!-- Logo -->
+      <div class="flex items-center gap-2 pr-2 border-r border-slate-200 dark:border-surface-border shrink-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#636b99] via-[#78739e] to-[#8c7399] flex items-center justify-center shadow-sm">
+          <svg class="w-4 h-4 text-slate-100" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 8h8M9 6v2m1 8a15 15 0 0 1-4-8m5 8c-1 2-3 4-6 5m9 1l4-9 4 9m-6.5-3h5"/></svg>
+        </div>
+        <div class="hidden sm:block leading-tight">
+          <div class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+            <span>LocaFlow</span>
+            <span id="unsavedDot" class="hidden w-2 h-2 rounded-full bg-amber-400/90" title="Є незбережені зміни"></span>
+          </div>
+          <div id="fileNameLabel" class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">demo.po</div>
+        </div>
+      </div>
+
+      <!-- 1. MOVED LEFT: "Редагування" & "Вигляд" Dropdowns right after logo -->
+      <div class="relative shrink-0">
+        <button id="btnEditMenu" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-surface-elevated border border-transparent hover:border-slate-200 dark:hover:border-surface-border flex items-center gap-1 transition-colors">
+          <span>Редагування</span>
+          <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div id="editMenu" class="hidden absolute left-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-surface-elevated border border-slate-200 dark:border-surface-border shadow-xl py-1.5 z-50 text-xs">
+          <button data-action="undo" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel flex justify-between items-center text-slate-700 dark:text-slate-200"><span>Скасувати</span><span class="font-mono text-[10px] text-slate-400">Ctrl+Z</span></button>
+          <button data-action="redo" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel flex justify-between items-center text-slate-700 dark:text-slate-200"><span>Повторити</span><span class="font-mono text-[10px] text-slate-400">Ctrl+Y</span></button>
+          <div class="my-1 border-t border-slate-200 dark:border-surface-border"></div>
+          <button data-action="find" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel flex justify-between items-center text-slate-700 dark:text-slate-200"><span>Пошук</span><span class="font-mono text-[10px] text-slate-400">Ctrl+F</span></button>
+          <button data-action="replace" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel flex justify-between items-center text-slate-700 dark:text-slate-200"><span>Знайти й замінити</span><span class="font-mono text-[10px] text-slate-400">Ctrl+H</span></button>
+          <div class="my-1 border-t border-slate-200 dark:border-surface-border"></div>
+          <button data-action="select-all" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel flex justify-between items-center text-slate-700 dark:text-slate-200"><span>Вибрати всі видимі</span><span class="font-mono text-[10px] text-slate-400">Ctrl+A</span></button>
+          <button data-action="ai-bulk" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel flex justify-between items-center text-indigo-600 dark:text-indigo-300"><span>ШІ переклад вибраних</span></button>
+          <button data-action="batch-verify" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel flex justify-between items-center text-emerald-600 dark:text-emerald-300"><span>Пакетна перевірка ШІ</span></button>
+        </div>
+      </div>
+
+      <div class="relative shrink-0">
+        <button id="btnViewMenu" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-surface-elevated border border-transparent hover:border-slate-200 dark:hover:border-surface-border flex items-center gap-1 transition-colors">
+          <span>Вигляд</span>
+          <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div id="viewMenu" class="hidden absolute left-0 mt-1.5 w-56 rounded-xl bg-white dark:bg-surface-elevated border border-slate-200 dark:border-surface-border shadow-xl py-1.5 z-50 text-xs">
+          <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Сортування</div>
+          <button data-sort="index" class="sort-opt w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-surface-panel text-slate-700 dark:text-slate-200 flex justify-between"><span>За порядком у файлі</span><span class="sort-check"></span></button>
+          <button data-sort="untranslated" class="sort-opt w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-surface-panel text-slate-700 dark:text-slate-200 flex justify-between"><span>Спочатку неперекладені</span><span class="sort-check"></span></button>
+          <button data-sort="source" class="sort-opt w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-surface-panel text-slate-700 dark:text-slate-200 flex justify-between"><span>За алфавітом (EN)</span><span class="sort-check"></span></button>
+          <button data-sort="recent" class="sort-opt w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-surface-panel text-slate-700 dark:text-slate-200 flex justify-between"><span>Останні змінені</span><span class="sort-check"></span></button>
+          <div class="my-1 border-t border-slate-200 dark:border-surface-border"></div>
+          <button id="toggleSidebarBtn" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel text-slate-700 dark:text-slate-200 flex justify-between"><span>Бокова панель ШІ</span><span id="sidebarCheck">✓</span></button>
+          <button id="toggleThemeBtn" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel text-slate-700 dark:text-slate-200 flex justify-between"><span>Темна тема</span><span id="themeCheck">✓</span></button>
+          <button id="openQaRulesBtn" class="w-full px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-surface-panel text-slate-700 dark:text-slate-200"><span>Правила QA перевірки...</span></button>
+        </div>
+      </div>
+
+      <div class="h-5 w-px bg-slate-200 dark:bg-surface-border hidden sm:block mx-0.5"></div>
+
+      <!-- Open & Save Buttons -->
+      <button id="btnOpenFile" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-[#32384a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-surface-border flex items-center gap-1.5 transition-colors shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+        <span class="hidden md:inline">Відкрити</span>
+      </button>
+      <input id="fileInput" type="file" accept=".po,.pot" class="hidden" />
+
+      <div class="relative shrink-0">
+        <button id="btnSaveFile" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-700 dark:bg-[#525b82] dark:hover:bg-[#5f6994] text-white dark:text-slate-100 flex items-center gap-1.5 transition-colors shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+          <span class="hidden md:inline">Зберегти</span>
+        </button>
+      </div>
+
+      <button id="btnExportMo" type="button" title="Експорт скомпільованого .MO файлу" class="hidden lg:flex px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-[#32384a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-surface-border items-center gap-1 transition-colors shrink-0">
+        <span>.MO</span>
+      </button>
+    </div>
+
+    <!-- Right side: Progress & Settings -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="hidden xl:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-surface-elevated/80 border border-slate-200 dark:border-surface-border">
+        <div class="w-24 h-2 rounded-full bg-slate-200 dark:bg-surface-dark overflow-hidden">
+          <div id="progressBar" class="h-full rounded-full bg-emerald-500 dark:bg-[#5f9c85] transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <span id="progressText" class="text-[11px] font-semibold font-mono text-slate-700 dark:text-slate-300">0%</span>
+      </div>
+
+      <button id="btnSettings" type="button" title="Налаштування" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-elevated border border-transparent hover:border-slate-200 dark:hover:border-surface-border transition-colors">
+        <svg class="w-4.5 h-4.5 w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter & Search Sub-bar -->
+  <div class="shrink-0 px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-surface-border bg-white/70 dark:bg-surface-panel/70 flex flex-wrap items-center justify-between gap-2 z-20">
+    <!-- Filter tabs -->
+    <div id="filterTabs" class="flex items-center gap-1 overflow-x-auto max-w-full pb-0.5 sm:pb-0">
+      <button data-filter="all" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors">Усі <span class="tab-count ml-1 opacity-75 font-mono">0</span></button>
+      <button data-filter="recent" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors">Останні <span class="tab-count ml-1 opacity-75 font-mono">0</span></button>
+      <button data-filter="untranslated" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors">Неперекладені <span class="tab-count ml-1 opacity-75 font-mono">0</span></button>
+      <button data-filter="fuzzy" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors">Нечіткий <span class="tab-count ml-1 opacity-75 font-mono">0</span></button>
+      <button data-filter="qa" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors">QA <span class="tab-count ml-1 opacity-75 font-mono">0</span></button>
+      <button data-filter="skipped" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors" title="Пропущені">⊘ <span class="tab-count ml-1 opacity-75 font-mono">0</span></button>
+      <button data-filter="ai" class="filter-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors">✓ ШІ <span class="tab-count ml-1 opacity-75 font-mono">0</span></button>
+    </div>
+
+    <!-- Search input -->
+    <div class="relative flex-1 min-w-[180px] max-w-sm">
+      <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <input id="searchInput" type="text" placeholder="Пошук в оригіналі, перекладі або контексті..." class="w-full pl-8 pr-16 py-1.5 rounded-lg text-xs bg-slate-100 dark:bg-surface-elevated border border-slate-200 dark:border-surface-border text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:focus:ring-[#636b99]/50" />
+      <button id="btnToggleReplace" type="button" title="Знайти й замінити (Ctrl+H)" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[10px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-surface-panel">Заміна</button>
+    </div>
+  </div>
+
+  <!-- Replace Bar (collapsible) -->
+  <div id="replaceBar" class="hidden shrink-0 px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-surface-border bg-indigo-50/60 dark:bg-surface-elevated/70 flex flex-wrap items-center gap-2 text-xs">
+    <input id="replaceInput" type="text" placeholder="Замінити на..." class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 min-w-[200px]" />
+    <label class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 cursor-pointer"><input id="replaceCaseSensitive" type="checkbox" class="rounded" /> Регістр</label>
+    <button id="btnReplaceOne" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-surface-panel border border-slate-200 dark:border-surface-border hover:bg-slate-100 dark:hover:bg-surface-dark text-slate-700 dark:text-slate-200">Замінити</button>
+    <button id="btnReplaceAll" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 dark:bg-[#525b82] text-white dark:text-slate-100 hover:opacity-90">Замінити все</button>
+    <button id="btnCloseReplace" class="ml-auto px-2 py-1 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">✕</button>
+  </div>
+
+  <!-- Bulk Actions Bar (shown when >1 row selected) -->
+  <div id="bulkBar" class="hidden shrink-0 px-3 sm:px-4 py-1.5 border-b border-indigo-200 dark:border-[#4b5375] bg-indigo-50 dark:bg-[#232838] flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="font-medium text-indigo-800 dark:text-indigo-200">Вибрано рядків: <span id="bulkCount" class="font-mono font-bold">0</span></div>
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button id="btnBulkAi" class="px-2.5 py-1 rounded-lg bg-indigo-600 dark:bg-[#525b82] text-white dark:text-slate-100 hover:opacity-90">✨ Перекласти ШІ</button>
+      <button id="btnBulkFuzzy" class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-700/40">Нечіткий</button>
+      <button id="btnBulkSkip" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-surface-elevated text-slate-700 dark:text-slate-200">⊘ Пропускати</button>
+      <button id="btnBulkClear" class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-900/25 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-700/30">Стерти</button>
+      <button id="btnBulkDeselect" class="px-2 py-1 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Зняти вибір</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div id="workspace" class="flex-1 flex min-h-0 overflow-hidden relative">
+    <!-- Left Column: Table + Splitter + Editor -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+      <!-- Strings Table Container -->
+      <div id="tablePane" class="flex-1 overflow-auto min-h-[120px] bg-white dark:bg-surface-dark">
+        <table class="w-full text-left border-collapse table-fixed">
+          <thead class="sticky top-0 z-10 bg-slate-100/95 dark:bg-surface-panel/95 backdrop-blur border-b border-slate-200 dark:border-surface-border text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <tr>
+              <th class="w-10 px-2 py-2 text-center">#</th>
+              <th class="w-[42%] px-3 py-2">Оригінал (EN)</th>
+              <th class="w-[42%] px-3 py-2">Переклад (UA)</th>
+              <th class="w-24 px-2 py-2 text-right">Статус</th>
+            </tr>
+          </thead>
+          <tbody id="stringsTableBody" class="divide-y divide-slate-100 dark:divide-surface-border/70 text-xs">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+        <div id="emptyState" class="hidden py-16 text-center text-slate-400 dark:text-slate-500 text-sm">
+          Нічого не знайдено за поточним фільтром або пошуком.
+        </div>
+      </div>
+
+      <!-- Horizontal Resizable Splitter -->
+      <div id="splitterH" class="splitter-h shrink-0 bg-slate-100 dark:bg-surface-panel border-y border-slate-200 dark:border-surface-border"></div>
+
+      <!-- Bottom Editor Pane -->
+      <div id="editorPane" class="shrink-0 bg-white dark:bg-surface-panel flex flex-col min-h-[150px] overflow-hidden" style="height: 240px;">
+        <!-- Split Source & Translation with clear visible divider -->
+        <div class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 divide-y-2 md:divide-y-0 md:divide-x-2 divide-slate-300 dark:divide-surface-border overflow-hidden">
+          
+          <!-- LEFT: Source (EN) Block -->
+          <div class="flex flex-col min-h-0 p-2.5 sm:p-3 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 mb-1.5 shrink-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Оригінал (EN)</span>
+                <span id="activeContextBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-surface-elevated text-slate-500 dark:text-slate-400 truncate max-w-[140px]"></span>
+              </div>
+              <!-- 2. Aligned RIGHT, compact width -->
+              <div class="flex items-center justify-end gap-1.5 shrink-0">
+                <button id="btnEditComment" type="button" class="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-[#32384a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-surface-border transition-colors whitespace-nowrap">Коментар</button>
+                <button id="btnCopySource" type="button" class="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-[#32384a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-surface-border transition-colors whitespace-nowrap">Копіювати</button>
+              </div>
+            </div>
+
+            <div class="flex-1 min-h-0 overflow-auto rounded-xl bg-slate-50 dark:bg-surface-dark border border-slate-200 dark:border-surface-border p-3 text-sm leading-relaxed text-slate-800 dark:text-slate-200 select-text">
+              <div id="sourceDisplay" class="whitespace-pre-wrap break-words">Виберіть рядок у таблиці...</div>
+              <div id="inlineCommentBox" class="hidden mt-2.5 pt-2 border-t border-slate-200 dark:border-surface-border text-xs text-slate-500 dark:text-slate-400 flex items-start gap-1.5">
+                <span class="shrink-0 font-semibold text-amber-600 dark:text-amber-300/80">Коментар:</span>
+                <span id="inlineCommentText" class="italic whitespace-pre-wrap"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: Translation (UA) Block -->
+          <div class="flex flex-col min-h-0 p-2.5 sm:p-3 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 mb-1.5 shrink-0 flex-wrap">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Переклад (UA)</span>
+                <span id="qaBadge" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-200 border border-rose-200 dark:border-rose-700/40 whitespace-nowrap">QA</span>
+              </div>
+
+              <!-- Compact action buttons -->
+              <div class="flex items-center gap-1 flex-wrap justify-end">
+                <button id="btnCopyTranslation" type="button" title="Копіювати переклад" class="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-[#32384a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-surface-border transition-colors">Копіювати</button>
+                <button id="btnClearTranslation" type="button" title="Стерти переклад" class="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 hover:bg-rose-100 dark:bg-surface-elevated dark:hover:bg-rose-900/30 text-slate-700 hover:text-rose-700 dark:text-slate-200 dark:hover:text-rose-200 border border-slate-200 dark:border-surface-border transition-colors">Стерти</button>
+                <button id="btnToggleSkip" type="button" title="Пропускати рядок" class="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-surface-elevated text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-surface-border transition-colors">Пропускати</button>
+                <button id="btnToggleFuzzy" type="button" title="Позначити як нечіткий" class="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-surface-elevated text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-surface-border transition-colors">Нечіткий</button>
+                <button id="btnPrevRow" type="button" title="Попередній рядок (Alt+↑)" class="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-[#32384a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-surface-border transition-colors">↑</button>
+                <button id="btnNextRow" type="button" title="Наступний рядок (Alt+↓)" class="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-surface-elevated dark:hover:bg-[#32384a] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-surface-border transition-colors">↓</button>
+              </div>
+            </div>
+
+            <div class="hl-wrap rounded-xl bg-slate-50 dark:bg-surface-dark border border-slate-200 dark:border-surface-border focus-within:ring-2 focus-within:ring-indigo-500/40 dark:focus-within:ring-[#636b99]/50 transition-shadow overflow-hidden">
+              <div id="translationBackdrop" class="hl-backdrop text-slate-800 dark:text-slate-200"></div>
+              <textarea id="translationInput" class="w-full h-full resize-none focus:outline-none overflow-auto" placeholder="Введіть переклад..."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vertical Resizable Splitter -->
+    <div id="splitterV" class="hidden lg:block splitter-v shrink-0 bg-slate-100 dark:bg-surface-panel border-x border-slate-200 dark:border-surface-border"></div>
+
+    <!-- Right Sidebar: AI Suggestions & Glossary -->
+    <aside id="rightSidebar" class="hidden lg:flex flex-col w-[310px] shrink-0 bg-slate-50 dark:bg-surface-panel border-l border-slate-200 dark:border-surface-border overflow-hidden">
+      <div class="p-3 border-b border-slate-200 dark:border-surface-border flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Помічник ШІ</span>
+        <button id="btnAskAi" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-600 hover:bg-indigo-700 dark:bg-[#525b82] dark:hover:bg-[#5f6994] text-white dark:text-slate-100 transition-colors">✨ 3 варіанти</button>
+      </div>
+      <div class="flex-1 overflow-auto p-3 space-y-4">
+        <div>
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-2">Варіанти перекладу</div>
+          <div id="aiSuggestionsList" class="space-y-2 text-xs text-slate-500 dark:text-slate-400">
+            Натисніть «✨ 3 варіанти», щоб отримати пропозиції від ШІ (потрібен API ключ у налаштуваннях).
+          </div>
+        </div>
+
+        <div class="border-t border-slate-200 dark:border-surface-border pt-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Термінологія (Глосарій)</span>
+            <button id="btnSyncGlossary" type="button" class="text-[10px] text-indigo-600 dark:text-indigo-300 hover:underline">Оновити</button>
+          </div>
+          <div id="glossaryMatchesList" class="space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+            Немає збігів термінів для поточного рядка.
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Bottom Status Bar (respects safe-area-inset-bottom) -->
+  <footer id="statusBar" class="shrink-0 px-3 sm:px-4 border-t border-slate-200 dark:border-surface-border bg-white dark:bg-surface-panel flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 z-20">
+    <div class="flex items-center gap-3 truncate">
+      <span id="statusCounts">0 / 0 перекладено</span>
+      <span id="statusQa" class="hidden sm:inline">QA: 0</span>
+    </div>
+    <div class="flex items-center gap-3 shrink-0">
+      <span id="statusSaved" class="hidden sm:inline text-emerald-600 dark:text-emerald-300/80">Збережено</span>
+      <span id="statusCursor" class="font-mono">Рядок —</span>
+    </div>
+  </footer>
+
+  <!-- Slide-out Drawer -->
+  <div id="appDrawerBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs transition-opacity opacity-0"></div>
+  <nav id="appDrawer" class="fixed top-0 left-0 bottom-0 z-50 w-72 bg-white dark:bg-surface-panel border-r border-slate-200 dark:border-surface-border shadow-2xl transform -translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="h-14 px-4 border-b border-slate-200 dark:border-surface-border flex items-center justify-between">
+      <span class="font-bold text-slate-800 dark:text-slate-100">LocaFlow PO Studio</span>
+      <button id="btnCloseDrawer" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-500">✕</button>
+    </div>
+    <div class="p-3 space-y-1 text-sm flex-1 overflow-auto">
+      <button data-drawer="open" class="w-full px-3 py-2.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-700 dark:text-slate-200">📂 Відкрити .po / .pot</button>
+      <button data-drawer="save" class="w-full px-3 py-2.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-700 dark:text-slate-200">💾 Зберегти .po</button>
+      <button data-drawer="mo" class="w-full px-3 py-2.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-700 dark:text-slate-200">⚙️ Експорт .mo</button>
+      <div class="my-2 border-t border-slate-200 dark:border-surface-border"></div>
+      <button data-drawer="qa" class="w-full px-3 py-2.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-700 dark:text-slate-200">🛡️ Правила QA</button>
+      <button data-drawer="settings" class="w-full px-3 py-2.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-700 dark:text-slate-200">🔧 Налаштування</button>
+      <button data-drawer="demo" class="w-full px-3 py-2.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-700 dark:text-slate-200">🔄 Завантажити демо-файл</button>
+    </div>
+  </nav>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-surface-panel border border-slate-200 dark:border-surface-border shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-surface-border flex items-center justify-between">
+        <h2 class="font-bold text-slate-800 dark:text-slate-100">Налаштування</h2>
+        <button data-close-modal="settingsModal" class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">✕</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-auto text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Провайдер ШІ</label>
+          <select id="setAiProvider" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-slate-800 dark:text-slate-200">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI (GPT)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">API ключ</label>
+          <input id="setApiKey" type="password" placeholder="Вставте API ключ..." class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-slate-800 dark:text-slate-200" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Системний промпт</label>
+          <textarea id="setSystemPrompt" rows="3" class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-slate-800 dark:text-slate-200"></textarea>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Google Sheets URL для глосарію</label>
+          <input id="setGlossaryUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-slate-800 dark:text-slate-200" />
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-surface-border flex justify-end gap-2">
+        <button data-close-modal="settingsModal" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-surface-border text-xs">Скасувати</button>
+        <button id="btnSaveSettings" class="px-4 py-1.5 rounded-lg bg-indigo-600 dark:bg-[#525b82] text-white dark:text-slate-100 text-xs font-medium">Зберегти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comment Modal -->
+  <div id="commentModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-surface-panel border border-slate-200 dark:border-surface-border shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-surface-border flex items-center justify-between">
+        <h2 class="font-bold text-slate-800 dark:text-slate-100 text-sm">Коментар перекладача</h2>
+        <button data-close-modal="commentModal" class="text-slate-500">✕</button>
+      </div>
+      <div class="p-4">
+        <textarea id="commentTextarea" rows="4" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-sm text-slate-800 dark:text-slate-200" placeholder="Додайте нотатку до цього рядка..."></textarea>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-surface-border flex justify-end gap-2">
+        <button data-close-modal="commentModal" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-surface-border text-xs">Скасувати</button>
+        <button id="btnSaveComment" class="px-4 py-1.5 rounded-lg bg-indigo-600 dark:bg-[#525b82] text-white dark:text-slate-100 text-xs font-medium">Зберегти</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QA Rules Modal -->
+  <div id="qaModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-surface-panel border border-slate-200 dark:border-surface-border shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-surface-border flex items-center justify-between">
+        <h2 class="font-bold text-slate-800 dark:text-slate-100 text-sm">Правила QA перевірки</h2>
+        <button data-close-modal="qaModal" class="text-slate-500">✕</button>
+      </div>
+      <div class="p-4 space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
+        <label class="flex items-center gap-2"><input id="qaPlaceholders" type="checkbox" checked /> Перевіряти відповідність плейсхолдерів (%s, {name})</label>
+        <label class="flex items-center gap-2"><input id="qaHtmlTags" type="checkbox" checked /> Перевіряти HTML теги (&lt;b&gt;, &lt;a&gt;)</label>
+        <label class="flex items-center gap-2"><input id="qaDoubleSpaces" type="checkbox" checked /> Виявляти подвійні пробіли</label>
+        <label class="flex items-center gap-2"><input id="qaTrailingSpace" type="checkbox" checked /> Перевіряти пробіл в кінці рядка</label>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-surface-border flex justify-end gap-2">
+        <button id="btnSaveQa" class="px-4 py-1.5 rounded-lg bg-indigo-600 dark:bg-[#525b82] text-white dark:text-slate-100 text-xs font-medium">Застосувати</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-12 right-4 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
   <script>
+    // --- Demo Data ---
+    const DEMO_PO = `msgid ""
+msgstr ""
+"Project-Id-Version: LocaFlow Demo\\n"
+"Language: uk\\n"
+"MIME-Version: 1.0\\n"
+"Content-Type: text/plain; charset=UTF-8\\n"
+
+#. Greeting shown on the dashboard
+#: src/App.jsx:42
+msgid "Welcome back, {username}! You have %d new messages."
+msgstr "З поверненням, {username}! У вас %d нових повідомлень."
+
+#: src/components/Button.jsx:10
+msgid "Save changes"
+msgstr "Зберегти зміни"
+
+#: src/components/Settings.jsx:88
+#, fuzzy
+msgid "Enable <b>dark mode</b> for better eye comfort"
+msgstr "Увімкнути <b>темну тему</b> для комфорту очей"
+
+#: src/components/Errors.jsx:14
+msgid "Connection failed. Please check your internet and try again."
+msgstr ""
+
+#: src/components/Billing.jsx:29
+msgid "Upgrade to Pro plan to unlock unlimited AI translations."
+msgstr ""
+`;
+
+    // --- State ---
+    const state = {
+      fileName: 'demo.po',
+      header: '',
+      entries: [],
+      selectedIds: new Set(),
+      activeId: null,
+      filter: 'all',
+      sort: 'index',
+      search: '',
+      dirty: false,
+      undoStack: [],
+      redoStack: [],
+      glossary: [
+        { en: 'dark mode', uk: 'темна тема' },
+        { en: 'Save changes', uk: 'Зберегти зміни' },
+        { en: 'messages', uk: 'повідомлень' }
+      ],
+      settings: {
+        aiProvider: 'gemini',
+        apiKey: '',
+        systemPrompt: 'Ти професійний локалізатор ПЗ на українську мову. Зберігай усі плейсхолдери ({var}, %s, %d) і HTML-теги без змін.',
+        glossaryUrl: ''
+      },
+      qaRules: {
+        placeholders: true,
+        htmlTags: true,
+        doubleSpaces: true,
+        trailingSpace: true
+      },
+      panes: {
+        editorHeight: 240,
+        sidebarWidth: 310,
+        sidebarOpen: true
+      }
+    };
+
+    // --- Viewport Height Adaptation (fixes bottom statusBar cut-off) ---
     function syncViewportHeight() {
       const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
       document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
       const editorPane = document.getElementById('editorPane');
-      if (editorPane && window.state && state.panes) {
+      if (editorPane && state.panes) {
         const maxH = Math.max(150, h - 220);
-        if (state.panes.editorHeight > maxH) {
-          editorPane.style.height = `${maxH}px`;
-        } else {
-          editorPane.style.height = `${state.panes.editorHeight}px`;
-        }
+        const target = Math.min(state.panes.editorHeight, maxH);
+        editorPane.style.height = `${target}px`;
       }
     }
     window.addEventListener('resize', syncViewportHeight);
@@ -223,7 +654,700 @@
       window.visualViewport.addEventListener('resize', syncViewportHeight);
       window.visualViewport.addEventListener('scroll', syncViewportHeight);
     }
-    syncViewportHeight();
+
+    // --- Toast Helper ---
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 dark:bg-surface-elevated text-slate-100 border-slate-700 dark:border-surface-border',
+        success: 'bg-emerald-700 dark:bg-[#2d4c41] text-emerald-50 border-emerald-600/50',
+        error: 'bg-rose-700 dark:bg-[#573036] text-rose-50 border-rose-600/50',
+        warn: 'bg-amber-700 dark:bg-[#54442a] text-amber-50 border-amber-600/50'
+      };
+      el.className = `pointer-events-auto animate-fade-in px-3.5 py-2 rounded-xl border shadow-lg text-xs font-medium ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 2800);
+    }
+
+    // --- Safe Copy Helper ---
+    function copyText(text, label = 'Скопійовано') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(label, 'success');
+      } catch (e) {
+        showToast('Не вдалося скопіювати', 'error');
+      }
+    }
+
+    // --- PO Parser & Serializer ---
+    function unescapePo(s) {
+      return s.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+    }
+    function escapePo(s) {
+      return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\t/g, '\\t').replace(/\n/g, '\\n');
+    }
+    function parsePo(text) {
+      const blocks = text.replace(/\r\n/g, '\n').split(/\n{2,}/);
+      const entries = [];
+      let header = '';
+      blocks.forEach((block, i) => {
+        const lines = block.split('\n').filter(l => l.trim().length > 0);
+        if (!lines.length) return;
+        let comments = [], refs = [], flags = [], msgctxt = '', msgid = '', msgstr = '';
+        let mode = null;
+        for (const line of lines) {
+          if (line.startsWith('#,')) flags.push(...line.slice(2).split(',').map(x => x.trim()).filter(Boolean));
+          else if (line.startsWith('#:')) refs.push(line.slice(2).trim());
+          else if (line.startsWith('#.') || line.startsWith('# ')) comments.push(line.slice(2).trim());
+          else if (line.startsWith('msgctxt ')) { mode = 'ctxt'; msgctxt += unescapePo(line.slice(8).trim().replace(/^"|"$/g, '')); }
+          else if (line.startsWith('msgid ')) { mode = 'id'; msgid += unescapePo(line.slice(6).trim().replace(/^"|"$/g, '')); }
+          else if (line.startsWith('msgstr ')) { mode = 'str'; msgstr += unescapePo(line.slice(7).trim().replace(/^"|"$/g, '')); }
+          else if (line.startsWith('"') && line.endsWith('"')) {
+            const val = unescapePo(line.slice(1, -1));
+            if (mode === 'ctxt') msgctxt += val;
+            else if (mode === 'id') msgid += val;
+            else if (mode === 'str') msgstr += val;
+          }
+        }
+        if (msgid === '' && i === 0) {
+          header = msgstr;
+          return;
+        }
+        entries.push({
+          id: entries.length + 1,
+          index: entries.length,
+          msgctxt,
+          msgid,
+          msgstr,
+          comments: comments.join('\n'),
+          refs,
+          fuzzy: flags.includes('fuzzy'),
+          skipped: flags.includes('locaflow-skip'),
+          aiApproved: flags.includes('locaflow-ai'),
+          updatedAt: 0
+        });
+      });
+      return { header, entries };
+    }
+
+    function serializePo() {
+      const out = [];
+      if (state.header) {
+        const hdrLines = state.header.split('\n').map(l => `"${escapePo(l)}\\n"`).join('\n');
+        out.push(`msgid ""\nmsgstr ""\n${hdrLines}`);
+      }
+      for (const e of state.entries) {
+        const lines = [];
+        if (e.comments) e.comments.split('\n').forEach(c => lines.push(`#. ${c}`));
+        e.refs.forEach(r => lines.push(`#: ${r}`));
+        const flags = [];
+        if (e.fuzzy) flags.push('fuzzy');
+        if (e.skipped) flags.push('locaflow-skip');
+        if (e.aiApproved) flags.push('locaflow-ai');
+        if (flags.length) lines.push(`#, ${flags.join(', ')}`);
+        if (e.msgctxt) lines.push(`msgctxt "${escapePo(e.msgctxt)}"`);
+        lines.push(`msgid "${escapePo(e.msgid)}"`);
+        lines.push(`msgstr "${escapePo(e.msgstr)}"`);
+        out.push(lines.join('\n'));
+      }
+      return out.join('\n\n') + '\n';
+    }
+
+    // --- Simple QA Check ---
+    function getQaIssues(e) {
+      if (!e.msgstr || e.skipped) return [];
+      const issues = [];
+      if (state.qaRules.placeholders) {
+        const re = /(\{[a-zA-Z0-9_]+\}|%[0-9]*\$?[sd])/g;
+        const src = (e.msgid.match(re) || []).sort().join(',');
+        const dst = (e.msgstr.match(re) || []).sort().join(',');
+        if (src !== dst) issues.push('Плейсхолдери');
+      }
+      if (state.qaRules.htmlTags) {
+        const re = /<\/?[a-zA-Z][^>]*>/g;
+        const src = (e.msgid.match(re) || []).length;
+        const dst = (e.msgstr.match(re) || []).length;
+        if (src !== dst) issues.push('HTML-теги');
+      }
+      if (state.qaRules.doubleSpaces && /  /.test(e.msgstr)) issues.push('Подвійний пробіл');
+      if (state.qaRules.trailingSpace && e.msgid.endsWith(' ') !== e.msgstr.endsWith(' ')) issues.push('Пробіл у кінці');
+      return issues;
+    }
+
+    // --- Syntax Highlighting ---
+    function escapeHtml(s) {
+      return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function highlightTokens(text) {
+      let h = escapeHtml(text);
+      h = h.replace(/(&lt;\/?[a-zA-Z][^&]*?&gt;)/g, '<span class="token-tag">$1</span>');
+      h = h.replace(/(\{[a-zA-Z0-9_]+\}|%[0-9]*\$?[sd])/g, '<span class="token-placeholder">$1</span>');
+      return h;
+    }
+    function highlightSourceWithGlossary(text) {
+      let h = highlightTokens(text);
+      for (const g of state.glossary) {
+        if (!g.en) continue;
+        const escaped = g.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        h = h.replace(new RegExp(`\\b(${escaped})\\b`, 'gi'), '<span class="token-glossary">$1</span>');
+      }
+      return h;
+    }
+
+    // --- Filtered & Sorted List ---
+    function getVisibleEntries() {
+      const q = state.search.trim().toLowerCase();
+      let list = state.entries.filter(e => {
+        if (state.filter === 'untranslated' && (e.msgstr.trim() !== '' || e.skipped)) return false;
+        if (state.filter === 'fuzzy' && !e.fuzzy) return false;
+        if (state.filter === 'skipped' && !e.skipped) return false;
+        if (state.filter === 'ai' && !e.aiApproved) return false;
+        if (state.filter === 'qa' && getQaIssues(e).length === 0) return false;
+        if (state.filter === 'recent' && !e.updatedAt) return false;
+        if (q) {
+          return e.msgid.toLowerCase().includes(q) || e.msgstr.toLowerCase().includes(q) || (e.msgctxt || '').toLowerCase().includes(q);
+        }
+        return true;
+      });
+      if (state.sort === 'untranslated') list.sort((a, b) => (a.msgstr ? 1 : 0) - (b.msgstr ? 1 : 0));
+      else if (state.sort === 'source') list.sort((a, b) => a.msgid.localeCompare(b.msgid));
+      else if (state.sort === 'recent') list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      else list.sort((a, b) => a.index - b.index);
+      return list;
+    }
+
+    // --- Rendering ---
+    function updateCountsAndProgress() {
+      const total = state.entries.length;
+      const translated = state.entries.filter(e => e.msgstr.trim() !== '' && !e.fuzzy && !e.skipped).length;
+      const pct = total ? Math.round((translated / total) * 100) : 0;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('progressText').textContent = `${pct}%`;
+      document.getElementById('statusCounts').textContent = `${translated} / ${total} перекладено`;
+
+      const qaCount = state.entries.filter(e => getQaIssues(e).length > 0).length;
+      document.getElementById('statusQa').textContent = `QA: ${qaCount}`;
+
+      const counts = {
+        all: total,
+        recent: state.entries.filter(e => e.updatedAt).length,
+        untranslated: state.entries.filter(e => e.msgstr.trim() === '' && !e.skipped).length,
+        fuzzy: state.entries.filter(e => e.fuzzy).length,
+        qa: qaCount,
+        skipped: state.entries.filter(e => e.skipped).length,
+        ai: state.entries.filter(e => e.aiApproved).length
+      };
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        const f = btn.dataset.filter;
+        btn.querySelector('.tab-count').textContent = counts[f] ?? 0;
+        const active = f === state.filter;
+        btn.className = `filter-tab px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+          active
+            ? 'bg-indigo-600 dark:bg-[#525b82] text-white dark:text-slate-100 shadow-sm'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-surface-elevated'
+        }`;
+      });
+
+      document.getElementById('unsavedDot').classList.toggle('hidden', !state.dirty);
+      document.getElementById('statusSaved').textContent = state.dirty ? 'Є незбережені зміни' : 'Збережено';
+      document.getElementById('statusSaved').className = state.dirty ? 'hidden sm:inline text-amber-600 dark:text-amber-300/80' : 'hidden sm:inline text-emerald-600 dark:text-emerald-300/80';
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('stringsTableBody');
+      const list = getVisibleEntries();
+      document.getElementById('emptyState').classList.toggle('hidden', list.length > 0);
+
+      tbody.innerHTML = list.map(e => {
+        const isActive = e.id === state.activeId;
+        const isSel = state.selectedIds.has(e.id);
+        const qa = getQaIssues(e);
+        const rowClass = isActive
+          ? 'bg-indigo-50/90 dark:bg-[#2a3044]'
+          : isSel
+            ? 'bg-indigo-50/50 dark:bg-[#232838]'
+            : 'hover:bg-slate-50 dark:hover:bg-surface-panel/60';
+        const badges = [];
+        if (e.skipped) badges.push('<span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-surface-elevated text-slate-600 dark:text-slate-300 text-[10px]">⊘</span>');
+        if (e.fuzzy) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-200 text-[10px]">~</span>');
+        if (e.aiApproved) badges.push('<span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-200 text-[10px]">ШІ</span>');
+        if (qa.length) badges.push('<span class="px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-200 text-[10px]">QA</span>');
+
+        return `<tr data-id="${e.id}" class="${rowClass} cursor-pointer transition-colors">
+          <td class="px-2 py-2 text-center font-mono text-[11px] text-slate-400 dark:text-slate-500">${e.index + 1}</td>
+          <td class="px-3 py-2 text-slate-800 dark:text-slate-200 truncate" title="${escapeHtml(e.msgid)}">${escapeHtml(e.msgid)}</td>
+          <td class="px-3 py-2 truncate ${e.msgstr ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 dark:text-slate-500 italic'}">${e.msgstr ? escapeHtml(e.msgstr) : '—'}</td>
+          <td class="px-2 py-2 text-right space-x-0.5 whitespace-nowrap">${badges.join('')}</td>
+        </tr>`;
+      }).join('');
+
+      tbody.querySelectorAll('tr').forEach(tr => {
+        tr.addEventListener('click', (ev) => {
+          const id = Number(tr.dataset.id);
+          if (ev.ctrlKey || ev.metaKey) {
+            if (state.selectedIds.has(id)) state.selectedIds.delete(id);
+            else state.selectedIds.add(id);
+          } else {
+            state.selectedIds.clear();
+            state.selectedIds.add(id);
+          }
+          selectActiveEntry(id);
+        });
+      });
+
+      const bulkBar = document.getElementById('bulkBar');
+      bulkBar.classList.toggle('hidden', state.selectedIds.size <= 1);
+      document.getElementById('bulkCount').textContent = state.selectedIds.size;
+      updateCountsAndProgress();
+    }
+
+    function renderEditor() {
+      const e = state.entries.find(x => x.id === state.activeId);
+      const srcEl = document.getElementById('sourceDisplay');
+      const input = document.getElementById('translationInput');
+      const backdrop = document.getElementById('translationBackdrop');
+      const cBox = document.getElementById('inlineCommentBox');
+      const qaBadge = document.getElementById('qaBadge');
+      const btnFuzzy = document.getElementById('btnToggleFuzzy');
+      const btnSkip = document.getElementById('btnToggleSkip');
+
+      if (!e) {
+        srcEl.textContent = 'Виберіть рядок у таблиці...';
+        input.value = '';
+        backdrop.innerHTML = '';
+        cBox.classList.add('hidden');
+        qaBadge.classList.add('hidden');
+        document.getElementById('statusCursor').textContent = 'Рядок —';
+        return;
+      }
+
+      srcEl.innerHTML = highlightSourceWithGlossary(e.msgid);
+      input.value = e.msgstr;
+      backdrop.innerHTML = highlightTokens(e.msgstr) + (e.msgstr.endsWith('\n') ? ' ' : '');
+      document.getElementById('statusCursor').textContent = `Рядок ${e.index + 1} / ${state.entries.length}`;
+
+      if (e.comments) {
+        document.getElementById('inlineCommentText').textContent = e.comments;
+        cBox.classList.remove('hidden');
+      } else {
+        cBox.classList.add('hidden');
+      }
+
+      const qa = getQaIssues(e);
+      if (qa.length) {
+        qaBadge.textContent = `QA: ${qa.join(', ')}`;
+        qaBadge.classList.remove('hidden');
+      } else {
+        qaBadge.classList.add('hidden');
+      }
+
+      btnFuzzy.className = `px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+        e.fuzzy
+          ? 'bg-amber-100 dark:bg-amber-900/35 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700/50'
+          : 'bg-slate-100 dark:bg-surface-elevated text-slate-700 dark:text-slate-200 border-slate-200 dark:border-surface-border'
+      }`;
+      btnSkip.className = `px-2 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+        e.skipped
+          ? 'bg-slate-300 dark:bg-[#3e465c] text-slate-900 dark:text-slate-100 border-slate-400 dark:border-[#55607d]'
+          : 'bg-slate-100 dark:bg-surface-elevated text-slate-700 dark:text-slate-200 border-slate-200 dark:border-surface-border'
+      }`;
+
+      // Glossary matches
+      const matches = state.glossary.filter(g => e.msgid.toLowerCase().includes(g.en.toLowerCase()));
+      const gList = document.getElementById('glossaryMatchesList');
+      gList.innerHTML = matches.length
+        ? matches.map(m => `<div class="p-2 rounded-lg bg-white dark:bg-surface-elevated border border-slate-200 dark:border-surface-border flex justify-between items-center gap-2"><span class="text-slate-600 dark:text-slate-300">${escapeHtml(m.en)}</span><span class="font-medium text-emerald-700 dark:text-emerald-300">${escapeHtml(m.uk)}</span></div>`).join('')
+        : 'Немає збігів термінів для поточного рядка.';
+    }
+
+    function selectActiveEntry(id) {
+      state.activeId = id;
+      renderTable();
+      renderEditor();
+    }
+
+    function moveSelection(delta) {
+      const list = getVisibleEntries();
+      if (!list.length) return;
+      const idx = list.findIndex(e => e.id === state.activeId);
+      const next = Math.max(0, Math.min(list.length - 1, idx + delta));
+      state.selectedIds.clear();
+      state.selectedIds.add(list[next].id);
+      selectActiveEntry(list[next].id);
+    }
+
+    // --- Persistence ---
+    function saveState() {
+      try {
+        localStorage.setItem('locaflow_settings', JSON.stringify(state.settings));
+        localStorage.setItem('locaflow_qa', JSON.stringify(state.qaRules));
+        localStorage.setItem('locaflow_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const s = localStorage.getItem('locaflow_settings');
+        if (s) Object.assign(state.settings, JSON.parse(s));
+        const q = localStorage.getItem('locaflow_qa');
+        if (q) Object.assign(state.qaRules, JSON.parse(q));
+        const t = localStorage.getItem('locaflow_theme');
+        if (t === 'light') document.documentElement.classList.remove('dark');
+      } catch (e) {}
+      document.getElementById('themeCheck').textContent = document.documentElement.classList.contains('dark') ? '✓' : '';
+    }
+
+    function loadPoContent(content, name) {
+      const parsed = parsePo(content);
+      state.fileName = name;
+      state.header = parsed.header;
+      state.entries = parsed.entries;
+      state.activeId = parsed.entries[0]?.id ?? null;
+      state.selectedIds.clear();
+      if (state.activeId) state.selectedIds.add(state.activeId);
+      state.dirty = false;
+      document.getElementById('fileNameLabel').textContent = name;
+      renderTable();
+      renderEditor();
+    }
+
+    function downloadFile(name, content) {
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    // --- Init Events ---
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      loadPoContent(DEMO_PO, 'demo.po');
+      syncViewportHeight();
+
+      // Dropdowns
+      const closeMenus = () => {
+        document.getElementById('editMenu').classList.add('hidden');
+        document.getElementById('viewMenu').classList.add('hidden');
+      };
+      document.getElementById('btnEditMenu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('viewMenu').classList.add('hidden');
+        document.getElementById('editMenu').classList.toggle('hidden');
+      });
+      document.getElementById('btnViewMenu').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('editMenu').classList.add('hidden');
+        document.getElementById('viewMenu').classList.toggle('hidden');
+      });
+      document.addEventListener('click', closeMenus);
+
+      // Drawer
+      const toggleDrawer = (open) => {
+        document.getElementById('appDrawerBackdrop').classList.toggle('open', open);
+        document.getElementById('appDrawer').classList.toggle('open', open);
+      };
+      document.getElementById('btnOpenDrawer').addEventListener('click', () => toggleDrawer(true));
+      document.getElementById('btnCloseDrawer').addEventListener('click', () => toggleDrawer(false));
+      document.getElementById('appDrawerBackdrop').addEventListener('click', () => toggleDrawer(false));
+      document.querySelectorAll('[data-drawer]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          toggleDrawer(false);
+          const act = btn.dataset.drawer;
+          if (act === 'open') document.getElementById('fileInput').click();
+          else if (act === 'save') document.getElementById('btnSaveFile').click();
+          else if (act === 'settings') document.getElementById('btnSettings').click();
+          else if (act === 'qa') document.getElementById('openQaRulesBtn').click();
+          else if (act === 'demo') loadPoContent(DEMO_PO, 'demo.po');
+        });
+      });
+
+      // Theme & Sidebar
+      document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        document.getElementById('themeCheck').textContent = document.documentElement.classList.contains('dark') ? '✓' : '';
+        saveState();
+      });
+      document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+        state.panes.sidebarOpen = !state.panes.sidebarOpen;
+        document.getElementById('rightSidebar').classList.toggle('lg:flex', state.panes.sidebarOpen);
+        document.getElementById('rightSidebar').classList.toggle('hidden', !state.panes.sidebarOpen);
+        document.getElementById('splitterV').classList.toggle('lg:block', state.panes.sidebarOpen);
+        document.getElementById('sidebarCheck').textContent = state.panes.sidebarOpen ? '✓' : '';
+      });
+
+      // Sort options
+      document.querySelectorAll('.sort-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sort = btn.dataset.sort;
+          renderTable();
+        });
+      });
+
+      // Filters & Search
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          renderTable();
+        });
+      });
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderTable();
+      });
+
+      // Replace bar
+      document.getElementById('btnToggleReplace').addEventListener('click', () => {
+        document.getElementById('replaceBar').classList.toggle('hidden');
+      });
+      document.getElementById('btnCloseReplace').addEventListener('click', () => {
+        document.getElementById('replaceBar').classList.add('hidden');
+      });
+      document.getElementById('btnReplaceAll').addEventListener('click', () => {
+        const find = state.search;
+        const rep = document.getElementById('replaceInput').value;
+        if (!find) return;
+        const flags = document.getElementById('replaceCaseSensitive').checked ? 'g' : 'gi';
+        const re = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+        let count = 0;
+        state.entries.forEach(e => {
+          if (re.test(e.msgstr)) {
+            e.msgstr = e.msgstr.replace(re, rep);
+            e.updatedAt = Date.now();
+            count++;
+          }
+        });
+        if (count) { state.dirty = true; renderTable(); renderEditor(); showToast(`Замінено в ${count} рядках`, 'success'); }
+      });
+
+      // File open / save / drag & drop
+      document.getElementById('btnOpenFile').addEventListener('click', () => document.getElementById('fileInput').click());
+      document.getElementById('fileInput').addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { loadPoContent(String(r.result), f.name); showToast(`Завантажено ${f.name}`, 'success'); };
+        r.readAsText(f, 'UTF-8');
+      });
+      document.getElementById('btnSaveFile').addEventListener('click', () => {
+        downloadFile(state.fileName, serializePo());
+        state.dirty = false;
+        updateCountsAndProgress();
+        showToast('Файл .po збережено', 'success');
+      });
+
+      window.addEventListener('dragover', (e) => { e.preventDefault(); document.getElementById('dropOverlay').classList.add('active'); });
+      document.getElementById('dropOverlay').addEventListener('dragleave', () => document.getElementById('dropOverlay').classList.remove('active'));
+      document.getElementById('dropOverlay').addEventListener('drop', (e) => {
+        e.preventDefault();
+        document.getElementById('dropOverlay').classList.remove('active');
+        const f = e.dataTransfer?.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { loadPoContent(String(r.result), f.name); showToast(`Завантажено ${f.name}`, 'success'); };
+        r.readAsText(f, 'UTF-8');
+      });
+
+      // Editor input & backdrop sync
+      const tInput = document.getElementById('translationInput');
+      const tBack = document.getElementById('translationBackdrop');
+      tInput.addEventListener('input', () => {
+        const e = state.entries.find(x => x.id === state.activeId);
+        if (!e) return;
+        e.msgstr = tInput.value;
+        e.updatedAt = Date.now();
+        state.dirty = true;
+        tBack.innerHTML = highlightTokens(e.msgstr) + (e.msgstr.endsWith('\n') ? ' ' : '');
+        renderTable();
+      });
+      tInput.addEventListener('scroll', () => {
+        tBack.scrollTop = tInput.scrollTop;
+        tBack.scrollLeft = tInput.scrollLeft;
+      });
+
+      // Editor buttons
+      document.getElementById('btnCopySource').addEventListener('click', () => {
+        const e = state.entries.find(x => x.id === state.activeId);
+        if (e) copyText(e.msgid, 'Оригінал скопійовано');
+      });
+      document.getElementById('btnCopyTranslation').addEventListener('click', () => {
+        const e = state.entries.find(x => x.id === state.activeId);
+        if (e) copyText(e.msgstr, 'Переклад скопійовано');
+      });
+      document.getElementById('btnClearTranslation').addEventListener('click', () => {
+        const e = state.entries.find(x => x.id === state.activeId);
+        if (!e) return;
+        e.msgstr = '';
+        e.updatedAt = Date.now();
+        state.dirty = true;
+        renderTable();
+        renderEditor();
+      });
+      document.getElementById('btnToggleFuzzy').addEventListener('click', () => {
+        const e = state.entries.find(x => x.id === state.activeId);
+        if (!e) return;
+        e.fuzzy = !e.fuzzy;
+        state.dirty = true;
+        renderTable();
+        renderEditor();
+      });
+      document.getElementById('btnToggleSkip').addEventListener('click', () => {
+        const e = state.entries.find(x => x.id === state.activeId);
+        if (!e) return;
+        e.skipped = !e.skipped;
+        state.dirty = true;
+        renderTable();
+        renderEditor();
+      });
+      document.getElementById('btnPrevRow').addEventListener('click', () => moveSelection(-1));
+      document.getElementById('btnNextRow').addEventListener('click', () => moveSelection(1));
+
+      // Modals
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = document.getElementById(btn.dataset.closeModal);
+          m.classList.add('hidden'); m.classList.remove('flex');
+        });
+      });
+      document.getElementById('btnSettings').addEventListener('click', () => {
+        document.getElementById('setAiProvider').value = state.settings.aiProvider;
+        document.getElementById('setApiKey').value = state.settings.apiKey;
+        document.getElementById('setSystemPrompt').value = state.settings.systemPrompt;
+        document.getElementById('setGlossaryUrl').value = state.settings.glossaryUrl;
+        const m = document.getElementById('settingsModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      });
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        state.settings.aiProvider = document.getElementById('setAiProvider').value;
+        state.settings.apiKey = document.getElementById('setApiKey').value.trim();
+        state.settings.systemPrompt = document.getElementById('setSystemPrompt').value;
+        state.settings.glossaryUrl = document.getElementById('setGlossaryUrl').value.trim();
+        saveState();
+        document.getElementById('settingsModal').classList.add('hidden');
+        document.getElementById('settingsModal').classList.remove('flex');
+        showToast('Налаштування збережено', 'success');
+      });
+
+      document.getElementById('btnEditComment').addEventListener('click', () => {
+        const e = state.entries.find(x => x.id === state.activeId);
+        if (!e) return;
+        document.getElementById('commentTextarea').value = e.comments || '';
+        const m = document.getElementById('commentModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      });
+      document.getElementById('btnSaveComment').addEventListener('click', () => {
+        const e = state.entries.find(x => x.id === state.activeId);
+        if (!e) return;
+        e.comments = document.getElementById('commentTextarea').value.trim();
+        state.dirty = true;
+        renderEditor();
+        document.getElementById('commentModal').classList.add('hidden');
+        document.getElementById('commentModal').classList.remove('flex');
+      });
+
+      document.getElementById('openQaRulesBtn').addEventListener('click', () => {
+        document.getElementById('qaPlaceholders').checked = state.qaRules.placeholders;
+        document.getElementById('qaHtmlTags').checked = state.qaRules.htmlTags;
+        document.getElementById('qaDoubleSpaces').checked = state.qaRules.doubleSpaces;
+        document.getElementById('qaTrailingSpace').checked = state.qaRules.trailingSpace;
+        const m = document.getElementById('qaModal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      });
+      document.getElementById('btnSaveQa').addEventListener('click', () => {
+        state.qaRules.placeholders = document.getElementById('qaPlaceholders').checked;
+        state.qaRules.htmlTags = document.getElementById('qaHtmlTags').checked;
+        state.qaRules.doubleSpaces = document.getElementById('qaDoubleSpaces').checked;
+        state.qaRules.trailingSpace = document.getElementById('qaTrailingSpace').checked;
+        saveState();
+        renderTable();
+        renderEditor();
+        document.getElementById('qaModal').classList.add('hidden');
+        document.getElementById('qaModal').classList.remove('flex');
+      });
+
+      // Resizable Horizontal Splitter
+      const splitterH = document.getElementById('splitterH');
+      const editorPane = document.getElementById('editorPane');
+      let draggingH = false;
+      splitterH.addEventListener('pointerdown', (e) => {
+        draggingH = true;
+        splitterH.classList.add('dragging');
+        document.body.classList.add('is-resizing');
+        splitterH.setPointerCapture(e.pointerId);
+      });
+      splitterH.addEventListener('pointermove', (e) => {
+        if (!draggingH) return;
+        const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+        const newH = Math.max(150, Math.min(h - 220, h - e.clientY - 32));
+        state.panes.editorHeight = newH;
+        editorPane.style.height = `${newH}px`;
+      });
+      const stopH = () => {
+        if (!draggingH) return;
+        draggingH = false;
+        splitterH.classList.remove('dragging');
+        document.body.classList.remove('is-resizing');
+      };
+      splitterH.addEventListener('pointerup', stopH);
+      splitterH.addEventListener('pointercancel', stopH);
+
+      // Resizable Vertical Splitter
+      const splitterV = document.getElementById('splitterV');
+      const rightSidebar = document.getElementById('rightSidebar');
+      let draggingV = false;
+      splitterV.addEventListener('pointerdown', (e) => {
+        draggingV = true;
+        splitterV.classList.add('dragging');
+        document.body.classList.add('is-resizing');
+        splitterV.setPointerCapture(e.pointerId);
+      });
+      splitterV.addEventListener('pointermove', (e) => {
+        if (!draggingV) return;
+        const newW = Math.max(240, Math.min(520, window.innerWidth - e.clientX));
+        state.panes.sidebarWidth = newW;
+        rightSidebar.style.width = `${newW}px`;
+      });
+      const stopV = () => {
+        if (!draggingV) return;
+        draggingV = false;
+        splitterV.classList.remove('dragging');
+        document.body.classList.remove('is-resizing');
+      };
+      splitterV.addEventListener('pointerup', stopV);
+      splitterV.addEventListener('pointercancel', stopV);
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); moveSelection(1); }
+        else if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); moveSelection(-1); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); document.getElementById('btnSaveFile').click(); }
+      });
+
+      // Bulk actions
+      document.getElementById('btnBulkDeselect').addEventListener('click', () => { state.selectedIds.clear(); renderTable(); });
+      document.getElementById('btnBulkFuzzy').addEventListener('click', () => {
+        state.selectedIds.forEach(id => { const e = state.entries.find(x => x.id === id); if (e) e.fuzzy = true; });
+        state.dirty = true; renderTable(); renderEditor();
+      });
+      document.getElementById('btnBulkSkip').addEventListener('click', () => {
+        state.selectedIds.forEach(id => { const e = state.entries.find(x => x.id === id); if (e) e.skipped = true; });
+        state.dirty = true; renderTable(); renderEditor();
+      });
+      document.getElementById('btnBulkClear').addEventListener('click', () => {
+        state.selectedIds.forEach(id => { const e = state.entries.find(x => x.id === id); if (e) e.msgstr = ''; });
+        state.dirty = true; renderTable(); renderEditor();
+      });
+    });
   </script>
 </body>
 </html>
